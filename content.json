@@ -23,12 +23,7 @@
       "url": "https://example.com"
     }
   ],
-  "extra": [
-    {
-      "title": "Interests & Hobbies",
-      "description": "Add photos, notes, side quests, reading lists, or anything else here."
-    }
-  ],
+  "extra": [],
   "resume": {
     "file": "assets/resume.pdf",
     "note": "Drop your latest PDF into assets/resume.pdf to update this page."
