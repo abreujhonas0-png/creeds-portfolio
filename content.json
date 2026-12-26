@@ -1,0 +1,36 @@
+{
+  "name": "Creed Berges",
+  "tagline": "Designer, builder, and curious thinker.",
+  "linkedin": "https://www.linkedin.com/in/your-handle",
+  "about": {
+    "heading": "About me",
+    "paragraphs": [
+      "Hi, I'm Creed Berges. Write a short intro about who you are, what you enjoy working on, and what you're looking for next.",
+      "Replace this text anytime in content.json without touching the HTML."
+    ]
+  },
+  "projects": [
+    {
+      "title": "Project One",
+      "description": "Short summary of what you built and why it matters.",
+      "linkLabel": "View project",
+      "url": "https://example.com"
+    },
+    {
+      "title": "Project Two",
+      "description": "Another project card. Copy and paste this block to add more.",
+      "linkLabel": "See details",
+      "url": "https://example.com"
+    }
+  ],
+  "extra": [
+    {
+      "title": "Interests & Hobbies",
+      "description": "Add photos, notes, side quests, reading lists, or anything else here."
+    }
+  ],
+  "resume": {
+    "file": "assets/resume.pdf",
+    "note": "Drop your latest PDF into assets/resume.pdf to update this page."
+  }
+}

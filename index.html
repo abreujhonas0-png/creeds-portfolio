@@ -1,0 +1,254 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Creed Berges — Portfolio</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,500;9..144,600&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --bg: #ffffff;
+      --ink: #231b15;
+      --muted: #5d5147;
+      --sage: #5b7757;
+    }
+    *, *::before, *::after { box-sizing: border-box; }
+    html, body {
+      margin: 0; padding: 0;
+      width: 100%; height: 100dvh;
+      overflow: hidden;
+      background: var(--bg);
+      color: var(--ink);
+      font-family: "Plus Jakarta Sans", system-ui, sans-serif;
+    }
+    body.modal-open { overflow: hidden; }
+    #bubble-canvas {
+      position: fixed; inset: 0;
+      width: 100%; height: 100%;
+      z-index: 0; pointer-events: none;
+    }
+    .frame-shell {
+      position: relative; z-index: 2;
+      width: 100%; height: 100dvh;
+      display: grid; grid-template-rows: auto minmax(0, 1fr);
+      background: radial-gradient(circle at 50% 35%, rgba(255, 255, 255, 0.85), rgba(255, 255, 255, 0.45) 75%);
+    }
+    .topbar {
+      display: flex; justify-content: space-between; align-items: center;
+      padding: 1rem 3rem;
+      background: rgba(255, 255, 255, 0.84);
+      backdrop-filter: blur(14px);
+      border-bottom: 1px solid rgba(35, 27, 21, 0.08);
+    }
+    .brand-name { font-family: "Fraunces", Georgia, serif; font-weight: 600; font-size: 1.38rem; display: block; }
+    .brand-sub { font-size: 0.78rem; font-weight: 700; letter-spacing: 0.08em; color: var(--sage); }
+    .topnav { display: flex; align-items: center; gap: 1.45rem; }
+    .nav-item { border: none; background: none; font: inherit; font-size: 1.02rem; color: var(--muted); cursor: pointer; }
+    .nav-item:hover { color: var(--ink); }
+    .nav-pill {
+      border: 1px solid rgba(35, 27, 21, 0.16); background: #fff; color: var(--ink);
+      font: inherit; font-size: 0.98rem; font-weight: 600; padding: 0.55rem 1.35rem; border-radius: 999px; cursor: pointer;
+    }
+
+    /* Larger corner botanicals */
+    .decor { position: fixed; pointer-events: none; z-index: 1; opacity: 0.95; }
+    .decor-tl { top: 74px; left: 0; width: 215px; height: 245px; }
+    .decor-tr { top: 74px; right: 0; width: 215px; height: 245px; }
+    .decor-bl { bottom: 0; left: 0; width: 220px; height: 195px; }
+    .decor-br { bottom: 0; right: 0; width: 220px; height: 195px; }
+
+    /* Wider stage so folders can grow */
+    .hero-wrap {
+      min-height: 0; height: 100%;
+      max-width: 1520px; width: 100%; margin: 0 auto;
+      padding: 1rem 3rem 2.5rem;
+      display: grid; grid-template-rows: auto minmax(0, 1fr);
+      align-content: center; justify-items: center; gap: 2.5rem;
+    }
+    .hero { text-align: center; }
+    .hero h1 {
+      margin: 0 0 0.55rem;
+      font-family: "Fraunces", Georgia, serif; font-weight: 500;
+      font-size: clamp(3.4rem, 8vh, 6rem); line-height: 1; letter-spacing: -0.03em;
+    }
+    .tagline { margin: 0; font-size: clamp(1.15rem, 1.8vw, 1.42rem); color: var(--muted); }
+
+    /* Bigger 5-folder row */
+    .folder-row {
+      display: grid; grid-template-columns: repeat(5, minmax(0, 1fr));
+      gap: 1.5rem; width: 100%; align-items: center;
+    }
+    .folder-btn {
+      position: relative; border: none; background: none; padding: 0;
+      text-decoration: none; color: var(--ink); text-align: left; cursor: pointer;
+      display: block; width: 100%; aspect-ratio: 240 / 195; max-height: 40dvh;
+      filter: drop-shadow(0 18px 30px rgba(46, 35, 26, 0.13));
+      transition: transform 240ms ease, filter 240ms ease;
+    }
+    .folder-btn:hover { transform: translateY(-10px); filter: drop-shadow(0 26px 40px rgba(46, 35, 26, 0.2)); }
+    .folder-svg { width: 100%; height: 100%; display: block; }
+    .folder-chip {
+      position: absolute; top: 36%; right: 9%;
+      font-size: 0.78rem; font-weight: 700; color: var(--muted);
+      background: rgba(255, 255, 255, 0.9); border: 1px solid rgba(35, 27, 21, 0.12);
+      padding: 0.22rem 0.7rem; border-radius: 999px;
+    }
+    .folder-copy {
+      position: absolute; left: 10%; right: 9%; bottom: 11%;
+      display: flex; flex-direction: column; gap: 0.14rem;
+    }
+    .folder-copy small { font-size: 0.92rem; font-weight: 700; color: var(--muted); }
+    .folder-copy strong { font-size: clamp(1.1rem, 1.5vw, 1.4rem); font-weight: 800; line-height: 1.12; }
+    .folder-copy em { font-style: normal; font-size: clamp(0.84rem, 0.98vw, 0.95rem); color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
+    .modal { position: fixed; inset: 0; z-index: 120; display: flex; align-items: center; justify-content: center; padding: 1.5rem; opacity: 0; pointer-events: none; transition: opacity 220ms ease; }
+    .modal.is-open { opacity: 1; pointer-events: auto; }
+    .modal-backdrop { position: absolute; inset: 0; background: rgba(35, 27, 21, 0.28); backdrop-filter: blur(8px); }
+    .modal-sheet { position: relative; z-index: 1; width: min(920px, 100%); max-height: 84dvh; display: flex; flex-direction: column; border-radius: 26px; background: rgba(255, 255, 255, 0.97); overflow: hidden; }
+    .modal-top { display: flex; justify-content: space-between; align-items: center; padding: 1.05rem 1.65rem; border-bottom: 1px solid rgba(35, 27, 21, 0.09); }
+    .modal-label { font-size: 0.9rem; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; color: var(--muted); }
+    .close-btn { border: 1px solid rgba(35, 27, 21, 0.14); background: #fff; color: var(--ink); font: inherit; font-size: 0.92rem; font-weight: 600; padding: 0.42rem 1rem; border-radius: 999px; cursor: pointer; }
+    .modal-body { padding: 1.75rem 2rem 2.25rem; overflow-y: auto; font-size: 1.05rem; }
+    .card-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); gap: 1.15rem; }
+    .card { background: #fff; border: 1px solid rgba(35, 27, 21, 0.1); border-radius: 14px; padding: 1.25rem; }
+    .pill-link { display: inline-block; margin-top: 0.7rem; padding: 0.46rem 0.98rem; border-radius: 999px; background: #e5def7; color: var(--ink); text-decoration: none; font-size: 0.92rem; font-weight: 600; }
+    .resume-frame { width: 100%; height: 460px; border: 1px solid rgba(35, 27, 21, 0.12); border-radius: 12px; margin-top: 0.9rem; }
+
+    @media (max-width: 900px) {
+      html, body { height: auto; overflow-y: auto; }
+      .frame-shell { height: auto; min-height: 100dvh; }
+      .folder-row { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      .folder-btn { max-height: none; }
+      .decor { display: none; }
+    }
+  </style>
+</head>
+<body>
+  <canvas id="bubble-canvas" aria-hidden="true"></canvas>
+
+  <svg class="decor decor-tl" viewBox="0 0 160 180" fill="none" aria-hidden="true">
+    <path d="M26 0 C32 52, 16 98, 36 165" stroke="#5e7a59" stroke-width="2.5" stroke-linecap="round"/>
+    <ellipse cx="42" cy="42" rx="12" ry="7" transform="rotate(26 42 42)" fill="#789472"/>
+    <ellipse cx="20" cy="84" rx="12" ry="7" transform="rotate(-28 20 84)" fill="#5c7757"/>
+    <ellipse cx="46" cy="128" rx="11" ry="6.5" transform="rotate(22 46 128)" fill="#8aa684"/>
+  </svg>
+  <svg class="decor decor-tr" viewBox="0 0 160 180" fill="none" aria-hidden="true">
+    <path d="M134 0 C128 52, 144 98, 124 165" stroke="#5e7a59" stroke-width="2.5" stroke-linecap="round"/>
+    <ellipse cx="118" cy="42" rx="12" ry="7" transform="rotate(-26 118 42)" fill="#789472"/>
+    <ellipse cx="140" cy="84" rx="12" ry="7" transform="rotate(28 140 84)" fill="#5c7757"/>
+    <ellipse cx="114" cy="128" rx="11" ry="6.5" transform="rotate(-22 114 128)" fill="#8aa684"/>
+  </svg>
+  <svg class="decor decor-bl" viewBox="0 0 160 140" fill="none" aria-hidden="true">
+    <rect x="34" y="22" width="24" height="118" rx="12" fill="#5d7958"/>
+    <path d="M34 86 H16 Q10 86 10 78 V52" stroke="#5d7958" stroke-width="14" stroke-linecap="round"/>
+    <ellipse cx="105" cy="120" rx="13" ry="20" transform="rotate(-16 105 120)" fill="#779372"/>
+    <ellipse cx="128" cy="124" rx="11" ry="17" transform="rotate(14 128 124)" fill="#587353"/>
+  </svg>
+  <svg class="decor decor-br" viewBox="0 0 160 140" fill="none" aria-hidden="true">
+    <ellipse cx="118" cy="92" rx="22" ry="34" transform="rotate(12 118 92)" fill="#5d7958"/>
+    <ellipse cx="90" cy="108" rx="17" ry="24" transform="rotate(-22 90 108)" fill="#74906e"/>
+    <ellipse cx="138" cy="68" rx="13" ry="20" transform="rotate(25 138 68)" fill="#86a280"/>
+  </svg>
+
+  <div class="frame-shell">
+    <header class="topbar">
+      <div>
+        <span class="brand-name">CREED BERGES</span>
+        <span class="brand-sub">● LIVE PORTFOLIO &amp; ARCHIVE // 2026</span>
+      </div>
+      <nav class="topnav">
+        <button type="button" class="nav-item" data-open="about">About</button>
+        <button type="button" class="nav-item" data-open="projects">Projects</button>
+        <button type="button" class="nav-item" data-open="extra">Extra</button>
+        <button type="button" class="nav-item" data-open="resume">Resume</button>
+        <button type="button" class="nav-pill" data-open="about">Contact</button>
+      </nav>
+    </header>
+
+    <div id="welcome-overlay" class="welcome-overlay" role="dialog" aria-label="Welcome screen">
+      <div class="welcome-card" id="welcome-card">
+        <span class="welcome-badge">PORTFOLIO</span>
+        <h1 class="welcome-title">Welcome, Creed!</h1>
+       <p class="welcome-sub">Your workspace is ready. Tap in whenever you're set.</p>
+        <button type="button" id="enter-portfolio-btn" class="welcome-btn magnetic">
+        Enter Portfolio →
+        </button>
+      </div>
+    </div>
+
+    <main class="hero-wrap">
+      <div class="hero">
+        <h1 id="site-name">Creed Berges</h1>
+        <p id="site-tagline" class="tagline">Designer &amp; Builder — Crafting tactile digital experiences where nature meets code.</p>
+      </div>
+
+      <section class="folder-row" aria-label="Portfolio folders">
+        <button type="button" class="folder-btn" data-folder="about">
+          <svg class="folder-svg" viewBox="0 0 240 195" fill="none">
+            <path d="M10 34 C10 24 18 18 28 18 H88 C97 18 103 24 109 32 H212 C222 32 230 40 230 50 V172 C230 182 222 190 212 190 H28 C18 190 10 182 10 172 Z" fill="#f2d6df" stroke="#fff"/>
+            <rect x="24" y="34" width="192" height="122" rx="12" fill="rgba(255,255,255,0.9)"/>
+            <path d="M8 58 C8 48 16 42 26 42 H214 C224 42 232 48 232 58 V174 C232 184 224 192 214 192 H26 C16 192 8 184 8 174 Z" fill="rgba(248,220,228,0.88)" stroke="#fff" stroke-width="1.5"/>
+          </svg>
+          <span class="folder-chip">Badge</span>
+          <span class="folder-copy"><small>01 /</small><strong>ABOUT ME</strong><em>Bio, philosophy &amp; story</em></span>
+        </button>
+
+        <button type="button" class="folder-btn" data-folder="projects">
+          <svg class="folder-svg" viewBox="0 0 240 195" fill="none">
+            <path d="M10 34 C10 24 18 18 28 18 H88 C97 18 103 24 109 32 H212 C222 32 230 40 230 50 V172 C230 182 222 190 212 190 H28 C18 190 10 182 10 172 Z" fill="#dcd3f2" stroke="#fff"/>
+            <rect x="24" y="34" width="192" height="122" rx="12" fill="rgba(255,255,255,0.9)"/>
+            <path d="M8 58 C8 48 16 42 26 42 H214 C224 42 232 48 232 58 V174 C232 184 224 192 214 192 H26 C16 192 8 184 8 174 Z" fill="rgba(229,222,247,0.88)" stroke="#fff" stroke-width="1.5"/>
+          </svg>
+          <span class="folder-chip">Badge</span>
+          <span class="folder-copy"><small>02 /</small><strong>PROJECTS</strong><em>Selected digital works &amp; builds</em></span>
+        </button>
+
+        <button type="button" class="folder-btn" data-folder="extra">
+          <svg class="folder-svg" viewBox="0 0 240 195" fill="none">
+            <path d="M10 34 C10 24 18 18 28 18 H88 C97 18 103 24 109 32 H212 C222 32 230 40 230 50 V172 C230 182 222 190 212 190 H28 C18 190 10 182 10 172 Z" fill="#f3e5b8" stroke="#fff"/>
+            <rect x="24" y="34" width="192" height="122" rx="12" fill="rgba(255,255,255,0.9)"/>
+            <path d="M8 58 C8 48 16 42 26 42 H214 C224 42 232 48 232 58 V174 C232 184 224 192 214 192 H26 C16 192 8 184 8 174 Z" fill="rgba(251,240,201,0.88)" stroke="#fff" stroke-width="1.5"/>
+          </svg>
+          <span class="folder-chip">Badge</span>
+          <span class="folder-copy"><small>03 /</small><strong>EXTRA</strong><em>Experiments, archive &amp; ideas</em></span>
+        </button>
+
+        <button type="button" class="folder-btn" data-folder="resume">
+          <svg class="folder-svg" viewBox="0 0 240 195" fill="none">
+            <path d="M10 34 C10 24 18 18 28 18 H88 C97 18 103 24 109 32 H212 C222 32 230 40 230 50 V172 C230 182 222 190 212 190 H28 C18 190 10 182 10 172 Z" fill="#ceddce" stroke="#fff"/>
+            <rect x="24" y="34" width="192" height="122" rx="12" fill="rgba(255,255,255,0.9)"/>
+            <path d="M8 58 C8 48 16 42 26 42 H214 C224 42 232 48 232 58 V174 C232 184 224 192 214 192 H26 C16 192 8 184 8 174 Z" fill="rgba(220,232,218,0.88)" stroke="#fff" stroke-width="1.5"/>
+          </svg>
+          <span class="folder-chip">Badge</span>
+          <span class="folder-copy"><small>04 /</small><strong>RESUME</strong><em>Experience &amp; downloadable PDF</em></span>
+        </button>
+
+        <a id="linkedin-link" class="folder-btn" href="#" target="_blank" rel="noopener">
+          <svg class="folder-svg" viewBox="0 0 240 195" fill="none">
+            <path d="M10 34 C10 24 18 18 28 18 H88 C97 18 103 24 109 32 H212 C222 32 230 40 230 50 V172 C230 182 222 190 212 190 H28 C18 190 10 182 10 172 Z" fill="#e2cbb9" stroke="#fff"/>
+            <rect x="24" y="34" width="192" height="122" rx="12" fill="rgba(255,255,255,0.9)"/>
+            <path d="M8 58 C8 48 16 42 26 42 H214 C224 42 232 48 232 58 V174 C232 184 224 192 214 192 H26 C16 192 8 184 8 174 Z" fill="rgba(238,216,200,0.88)" stroke="#fff" stroke-width="1.5"/>
+          </svg>
+          <span class="folder-chip">Badge</span>
+          <span class="folder-copy"><small>05 /</small><strong>LINKEDIN ↗</strong><em>Connect &amp; network</em></span>
+        </a>
+      </section>
+    </main>
+  </div>
+
+  <div id="folder-modal" class="modal" aria-hidden="true">
+    <div class="modal-backdrop" data-close></div>
+    <div class="modal-sheet">
+      <div class="modal-top">
+        <span class="modal-label" id="modal-breadcrumb">Folder</span>
+        <button type="button" class="close-btn" data-close>✕ Close</button>
+      </div>
+      <div class="modal-body" id="folder-view"></div>
+    </div>
+  </div>
+
+  <script src="./app.js"></script>
+</body>
+</html>
