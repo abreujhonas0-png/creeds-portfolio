@@ -1,11 +1,16 @@
 {
   "name": "Creed Berges",
-  "tagline": "Designer, builder, and curious thinker.",
-  "linkedin": "https://www.linkedin.com/in/your-handle",
+  "tagline": "Financial Analyst Intern @MTA | MS Information Systems & Data Analytics @Baruch | Treasurer of Zicklin Women in Business | NABA Communications Committee",
+  "linkedin": "https://www.linkedin.com/in/creed-berges/",
   "about": {
-    "heading": "About me",
+    "heading": "About Me",
     "paragraphs": [
-      "Hi, I'm Creed Berges. Write a short intro about who you are, what you enjoy working on, and what you're looking for next.",
+      "Hello! I’m Creed. I’m a graduate student at Baruch College studying Information Systems with a concentration in Data Analytics. I began with a background in psychology, which sparked my interest in people and data, especially how analytics can drive smarter decision-making in business and finance.",
+      "Currently, I’m leading a group project to build a database system for an HR consulting firm using SQL. This has given me hands-on experience with data modeling, ERD creation, Relational design, normalization, project management, and cross-functional problem-solving.",
+      "Previously, I worked as a Finance Coordinator at Columbia University, where I managed budgets, conducted audits, and ensured vendor compliance. On campus, I serve as Treasurer of Zicklin Women in Business, where I help oversee financial operations and budget allocations.",
+      "Beyond campus, I’m building skills in financial modeling through Project Destined, while also combining creativity with tech by developing an event website using HTML, CSS, and JavaScript through CodePath.",
+      "Outside of academics, you’ll usually find me painting, sketching, or exploring new café spots in NYC. I’m passionate about discovering ways to connect creativity, finance, and data. I’m seeking opportunities where I can grow as an analyst, contribute to meaningful projects, and develop as a leader.",
+      "If you'd like to connect or talk, feel free to reach me at creed.berges@gmail.com",
       "Replace this text anytime in content.json without touching the HTML."
     ]
   },
@@ -16,8 +21,10 @@
       "linkLabel": "View Project",
       "url": "https://example.com"
     }
+
   ],
   "extra": [],
+
   "resume": {
     "file": "assets/resume.pdf",
     "note": "Drop your latest PDF into assets/resume.pdf to update this page."
