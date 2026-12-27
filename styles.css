@@ -20,6 +20,7 @@ body.modal-open,
 body.intro-active {
   overflow: hidden;
 }
+
 body.intro-active .nature-layer {
   opacity: 0;
   pointer-events: none;
@@ -181,22 +182,28 @@ body.intro-active .nature-layer {
   opacity: 0.74;
 }
 
+/* Colored physical portfolio folders */
 .folder-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(230px, 1fr));
-  gap: 1.35rem;
+  grid-template-columns: repeat(auto-fit, minmax(225px, 1fr));
+  gap: 1.75rem 1.35rem;
+  align-items: start;
 }
 
 .folder-btn {
+  position: relative;
   display: flex;
   flex-direction: column;
   justify-content: space-between;
   min-height: 205px;
-  padding: 1.6rem;
-  border-radius: 24px;
+  padding: 1.75rem 1.5rem 1.5rem;
+  margin-top: 0.9rem; /* room for the raised folder tab */
+  border-radius: 0 22px 22px 22px;
   border: 1px solid rgba(35, 27, 21, 0.12);
-  background: rgba(255, 255, 255, 0.85);
-  backdrop-filter: blur(12px);
+  background: var(--folder-bg, #f6d5e4);
+  box-shadow:
+    inset 0 2px 0 rgba(255, 255, 255, 0.72),
+    0 12px 26px rgba(35, 27, 21, 0.08);
   color: #231b15;
   text-align: left;
   text-decoration: none;
@@ -204,10 +211,72 @@ body.intro-active .nature-layer {
   transition: transform 0.2s ease, box-shadow 0.2s ease;
 }
 
+/* Top-left folder tab */
+.folder-btn::before {
+  content: "";
+  position: absolute;
+  top: -0.9rem;
+  left: -1px;
+  width: 46%;
+  height: 0.95rem;
+  border-radius: 14px 14px 0 0;
+  border: 1px solid rgba(35, 27, 21, 0.12);
+  border-bottom: none;
+  background: var(--folder-tab, var(--folder-bg, #f6d5e4));
+  box-shadow: inset 0 2px 0 rgba(255, 255, 255, 0.65);
+}
+
+/* Subtle tucked-paper highlight strip along the top edge */
+.folder-btn::after {
+  content: "";
+  position: absolute;
+  top: 0.48rem;
+  left: 0.9rem;
+  right: 0.9rem;
+  height: 0.45rem;
+  border-radius: 6px;
+  background: rgba(255, 255, 255, 0.44);
+  pointer-events: none;
+}
+
+.folder-btn:hover {
+  transform: translateY(-5px);
+  box-shadow:
+    inset 0 2px 0 rgba(255, 255, 255, 0.85),
+    0 18px 34px rgba(35, 27, 21, 0.14);
+}
+
+/* Distinct color per folder */
+.folder-btn[data-folder="about"] {
+  --folder-bg: #f6d5e4;   /* dusty rose */
+  --folder-tab: #ecc1d5;
+}
+
+.folder-btn[data-folder="projects"] {
+  --folder-bg: #dfd5f8;   /* soft lavender */
+  --folder-tab: #cfc1f4;
+}
+
+.folder-btn[data-folder="extra"] {
+  --folder-bg: #f7ecc6;   /* warm manila/cream */
+  --folder-tab: #eedfa9;
+}
+
+.folder-btn[data-folder="resume"] {
+  --folder-bg: #d4ead8;   /* sage mint */
+  --folder-tab: #c0dfc5;
+}
+
+.folder-btn#linkedin-card {
+  --folder-bg: #d2eaf7;   /* sky blue */
+  --folder-tab: #bcdcf0;
+}
+
 .folder-index {
+  margin-top: 0.35rem;
   font-size: 0.88rem;
   font-weight: 700;
-  opacity: 0.62;
+  opacity: 0.65;
 }
 
 .folder-title {
@@ -217,7 +286,7 @@ body.intro-active .nature-layer {
 
 .folder-desc {
   font-size: 1rem;
-  opacity: 0.74;
+  opacity: 0.78;
 }
 
 .modal {
