@@ -1,336 +1,227 @@
-const canvas = document.getElementById("bubble-canvas");
-const ctx = canvas.getContext("2d");
+const GOOGLE_CLIENT_ID = "731309822440-316mvv3rdqul2jednun44t0t2ut2dci1.apps.googleusercontent.com";
+const WORKER_SAVE_URL = "https://save-the-worker.abreujhonas0.workers.dev";
+const EDITOR_EMAILS = ["creed.berges@gmail.com"];
 
-let W = (canvas.width = window.innerWidth);
-let H = (canvas.height = window.innerHeight);
-
-window.addEventListener("resize", () => {
-  W = canvas.width = window.innerWidth;
-  H = canvas.height = window.innerHeight;
-});
-
-const pointer = { x: W / 2, y: H / 2, vx: 0, vy: 0 };
-let lastX = pointer.x;
-let lastY = pointer.y;
-
-const THEMES = [
-  { a: "rgba(246, 200, 222, 0.55)", b: "rgba(196, 232, 248, 0.42)" },
-  { a: "rgba(218, 202, 248, 0.55)", b: "rgba(248, 212, 226, 0.42)" },
-  { a: "rgba(250, 236, 186, 0.52)", b: "rgba(202, 226, 250, 0.42)" },
-  { a: "rgba(202, 234, 222, 0.50)", b: "rgba(226, 208, 248, 0.42)" },
-];
-
-class Bubble {
-  constructor(anywhere = true) {
-    this.reset(anywhere);
-  }
-  reset(anywhere) {
-    this.baseR = 36 + Math.random() * 78;
-    this.x = Math.random() * W;
-    this.y = anywhere ? Math.random() * H : H + this.baseR * 1.3;
-    this.vx = (Math.random() - 0.5) * 0.35;
-    this.vy = -0.18 - Math.random() * 0.35;
-    this.theme = THEMES[Math.floor(Math.random() * THEMES.length)];
-    this.phase = Math.random() * Math.PI * 2;
-    this.speed = 0.01 + Math.random() * 0.012;
-  }
-  update() {
-    this.phase += this.speed;
-    const dx = this.x - pointer.x;
-    const dy = this.y - pointer.y;
-    const dist = Math.hypot(dx, dy);
-    const radius = 190 + this.baseR;
-    if (dist < radius && dist > 0.001) {
-      const f = (1 - dist / radius) * 0.5;
-      this.vx += (dx / dist) * f;
-      this.vy += (dy / dist) * f;
-    }
-    this.vx *= 0.965;
-    this.vy = this.vy * 0.965 - 0.006;
-    this.x += this.vx + Math.sin(this.phase * 0.7) * 0.22;
-    this.y += this.vy;
-    if (this.y < -this.baseR * 1.6) this.reset(false);
-    if (this.x < -this.baseR * 1.6) this.x = W + this.baseR * 1.2;
-    if (this.x > W + this.baseR * 1.6) this.x = -this.baseR * 1.2;
-  }
-  draw() {
-    const pts = 10;
-    const coords = [];
-    for (let i = 0; i < pts; i++) {
-      const a = (i / pts) * Math.PI * 2;
-      const r = this.baseR + Math.sin(a * 3 + this.phase) * (this.baseR * 0.05);
-      coords.push({ x: this.x + Math.cos(a) * r, y: this.y + Math.sin(a) * r });
-    }
-    ctx.beginPath();
-    ctx.moveTo((coords[pts - 1].x + coords[0].x) / 2, (coords[pts - 1].y + coords[0].y) / 2);
-    for (let i = 0; i < pts; i++) {
-      const next = coords[(i + 1) % pts];
-      ctx.quadraticCurveTo(coords[i].x, coords[i].y, (coords[i].x + next.x) / 2, (coords[i].y + next.y) / 2);
-    }
-    ctx.closePath();
-
-    const grad = ctx.createRadialGradient(
-      this.x - this.baseR * 0.32, this.y - this.baseR * 0.32, this.baseR * 0.06,
-      this.x, this.y, this.baseR * 1.05
-    );
-    grad.addColorStop(0, "rgba(255,255,255,0.72)");
-    grad.addColorStop(0.65, this.theme.a);
-    grad.addColorStop(1, this.theme.b);
-    ctx.fillStyle = grad;
-    ctx.fill();
-    ctx.lineWidth = 1.4;
-    ctx.strokeStyle = "rgba(255,255,255,0.8)";
-    ctx.stroke();
-  }
-}
-
-const bubbles = Array.from({ length: 14 }, () => new Bubble(true));
-
-window.addEventListener("click", (e) => {
-  if (e.target.closest("button, a, .modal-sheet, .welcome-card")) return;
-  for (let i = 0; i < 3; i++) {
-    const b = new Bubble(false);
-    b.x = e.clientX + (Math.random() - 0.5) * 30;
-    b.y = e.clientY + (Math.random() - 0.5) * 30;
-    b.baseR = 16 + Math.random() * 24;
-    b.vx = (Math.random() - 0.5) * 2.5;
-    b.vy = -1.2 - Math.random() * 1.5;
-    bubbles.push(b);
-  }
-  if (bubbles.length > 26) bubbles.splice(0, 3);
-});
-
-(function loop() {
-  ctx.clearRect(0, 0, W, H);
-  for (const b of bubbles) { b.update(); b.draw(); }
-  requestAnimationFrame(loop);
-})();
-
-/* Cursor + Folder Tilt */
-const dot = document.getElementById("cursor-dot");
-const ring = document.getElementById("cursor-ring");
-let rx = W / 2, ry = H / 2;
-
-window.addEventListener("mousemove", (e) => {
-  pointer.x = e.clientX; pointer.y = e.clientY;
-  pointer.vx = e.clientX - lastX; pointer.vy = e.clientY - lastY;
-  lastX = e.clientX; lastY = e.clientY;
-  if (dot) { dot.style.left = `${e.clientX}px`; dot.style.top = `${e.clientY}px`; }
-});
-(function cursorLoop() {
-  rx += (pointer.x - rx) * 0.14; ry += (pointer.y - ry) * 0.14;
-  if (ring) { ring.style.left = `${rx}px`; ring.style.top = `${ry}px`; }
-  requestAnimationFrame(cursorLoop);
-})();
-
-document.addEventListener("mouseover", (e) => {
-  if (e.target.closest(".magnetic, button, a")) ring?.classList.add("is-hover");
-});
-document.addEventListener("mouseout", (e) => {
-  if (e.target.closest(".magnetic, button, a")) ring?.classList.remove("is-hover");
-});
-
-document.querySelectorAll(".folder-btn").forEach((btn) => {
-  btn.addEventListener("mousemove", (e) => {
-    const r = btn.getBoundingClientRect();
-    const ryRot = ((e.clientX - r.left) / r.width - 0.5) * 14;
-    const rxRot = (0.5 - (e.clientY - r.top) / r.height) * 12;
-    btn.style.transform = `translateY(-10px) rotateX(${rxRot}deg) rotateY(${ryRot}deg) scale(1.03)`;
-  });
-  btn.addEventListener("mouseleave", () => { btn.style.transform = ""; });
-});
-
-/* Data + Seamless Background Auto-Save */
+const CONTENT_URL = "./content.json";
 const STORAGE_KEY = "creed_portfolio_content_v1";
-const EDITABLE_FOLDERS = ["about", "projects", "extra", "resume"];
-const WORKER_SAVE_URL = "https://save-the-worker.abreujhonas0.workers.dev/";
-const AUTOSAVE_DELAY_MS = 1200;
+const DRAFT_META_KEY = "creed_portfolio_draft_meta_v1";
+const AUTH_TOKEN_KEY = "portfolio_id_token";
+const AUTH_EMAIL_KEY = "portfolio_user_email";
 
-let defaultData = null;
-let siteData = null;
+const DEFAULT_DATA = {
+  name: "Creed Berges",
+  tagline: "Financial Analyst Intern @MTA | MS Information Systems & Data Analytics @Baruch",
+  linkedin: "https://www.linkedin.com/in/creed-berges/",
+  about: {
+    heading: "About Me",
+    paragraphs: [
+      "Hello! I'm Creed. Welcome to my portfolio."
+    ]
+  },
+  projects: [],
+  extra: [],
+  resume: {
+    file: "assets/resume.pdf",
+    note: "Drop your latest PDF into assets/resume.pdf to update this page."
+  }
+};
+
+let portfolioData = cloneData(DEFAULT_DATA);
+let authToken = sessionStorage.getItem(AUTH_TOKEN_KEY) || "";
+let currentUserEmail = (sessionStorage.getItem(AUTH_EMAIL_KEY) || "").toLowerCase();
+
+let activeFolder = null;
 let isEditing = false;
-let currentFolder = "about";
-
 let saveTimer = null;
-let isSaving = false;
-let pendingSave = false;
-let lastSavedSnapshot = "";
-let statusMessage = "All changes auto-save in the background.";
+let statusMessage = "";
 let statusTone = ""; // "", "saving", "error"
 
-const modal = document.getElementById("folder-modal");
-const view = document.getElementById("folder-view");
-const crumb = document.getElementById("modal-breadcrumb");
-
-function clone(obj) {
+function cloneData(obj) {
   return JSON.parse(JSON.stringify(obj));
 }
 
-function escapeHtml(s = "") {
-  return String(s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
-}
-function escapeAttr(s = "") {
-  return escapeHtml(s);
-}
-
-function saveLocal() {
-  localStorage.setItem(STORAGE_KEY, JSON.stringify(siteData));
+function escapeHtml(str) {
+  return String(str ?? "")
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;")
+    .replace(/'/g, "&#39;");
 }
 
-function loadLocal() {
-  try {
-    const raw = localStorage.getItem(STORAGE_KEY);
-    return raw ? JSON.parse(raw) : null;
-  } catch {
-    return null;
-  }
+function normalizeData(raw) {
+  const base = cloneData(DEFAULT_DATA);
+  if (!raw || typeof raw !== "object") return base;
+  return {
+    name: typeof raw.name === "string" ? raw.name : base.name,
+    tagline: typeof raw.tagline === "string" ? raw.tagline : base.tagline,
+    linkedin: typeof raw.linkedin === "string" ? raw.linkedin : base.linkedin,
+    about: {
+      heading: raw.about?.heading || base.about.heading,
+      paragraphs: Array.isArray(raw.about?.paragraphs)
+        ? raw.about.paragraphs.map((p) => String(p ?? ""))
+        : base.about.paragraphs
+    },
+    projects: Array.isArray(raw.projects)
+      ? raw.projects.map((p) => ({
+          title: String(p?.title ?? ""),
+          description: String(p?.description ?? ""),
+          linkLabel: String(p?.linkLabel ?? "View Project"),
+          url: String(p?.url ?? "")
+        }))
+      : [],
+    extra: Array.isArray(raw.extra)
+      ? raw.extra.map((item) => ({
+          title: String(item?.title ?? ""),
+          description: String(item?.description ?? "")
+        }))
+      : [],
+    resume: {
+      file: String(raw.resume?.file ?? base.resume.file),
+      note: String(raw.resume?.note ?? base.resume.note)
+    }
+  };
 }
 
-function applyHeader() {
-  if (!siteData) return;
-  document.title = `${siteData.name} — Portfolio`;
-  const nameEl = document.getElementById("site-name");
-  const tagEl = document.getElementById("site-tagline");
-  const liEl = document.getElementById("linkedin-link");
-  if (nameEl) nameEl.textContent = siteData.name;
-  if (tagEl) tagEl.textContent = siteData.tagline;
-  if (liEl && siteData.linkedin) liEl.href = siteData.linkedin;
+function canEdit() {
+  return Boolean(authToken && EDITOR_EMAILS.includes(currentUserEmail));
 }
 
-function paintStatus() {
-  const el = document.getElementById("gh-status");
-  if (!el) return;
-  el.textContent = statusMessage;
-  el.classList.remove("is-saving", "is-error");
-  if (statusTone === "saving") el.classList.add("is-saving");
-  if (statusTone === "error") el.classList.add("is-error");
-}
-
-function setStatus(message, tone = "") {
-  statusMessage = message;
+function setSaveStatus(msg, tone = "") {
+  statusMessage = msg;
   statusTone = tone;
-  paintStatus();
+  const el = document.getElementById("gh-status");
+  if (el) {
+    el.textContent = msg;
+    el.className = `save-pill ${tone ? `is-${tone}` : ""}`;
+  }
 }
 
-function scheduleAutoSave({ immediate = false } = {}) {
-  if (!siteData) return;
-  saveLocal();
-  applyHeader();
+function updateAuthUi() {
+  const signInBtn = document.getElementById("owner-signin-btn");
+  const signOutBtn = document.getElementById("owner-signout-btn");
+  const badge = document.getElementById("viewer-badge");
 
-  const snapshot = JSON.stringify(siteData);
-  if (snapshot === lastSavedSnapshot && !isSaving) {
+  if (!currentUserEmail) {
+    if (signInBtn) signInBtn.style.display = "";
+    if (signOutBtn) signOutBtn.style.display = "none";
+    if (badge) badge.style.display = "none";
     return;
   }
 
-  clearTimeout(saveTimer);
-  setStatus("Unsaved changes — saving in background...", "saving");
-
-  if (immediate) {
-    flushAutoSave();
-    return;
+  if (signInBtn) signInBtn.style.display = "none";
+  if (signOutBtn) signOutBtn.style.display = "";
+  if (badge) {
+    badge.style.display = "inline";
+    badge.textContent = canEdit() ? `Editor: ${currentUserEmail}` : "View only";
   }
-
-  saveTimer = setTimeout(() => {
-    flushAutoSave();
-  }, AUTOSAVE_DELAY_MS);
 }
 
-async function flushAutoSave() {
-  clearTimeout(saveTimer);
-  if (!siteData) return;
+function decodeJwtPayload(token) {
+  const parts = token.split(".");
+  if (parts.length < 2) throw new Error("Malformed JWT");
+  const base64 = parts[1].replace(/-/g, "+").replace(/_/g, "/");
+  const padded = base64.padEnd(base64.length + ((4 - (base64.length % 4)) % 4), "=");
+  return JSON.parse(atob(padded));
+}
 
-  const snapshot = JSON.stringify(siteData);
-  if (snapshot === lastSavedSnapshot && !isSaving) return;
-
-  if (isSaving) {
-    pendingSave = true;
-    return;
-  }
-
-  isSaving = true;
-  pendingSave = false;
-  setStatus("Saving live to GitHub...", "saving");
-
+function isTokenExpired(token) {
   try {
-    const res = await fetch(WORKER_SAVE_URL, {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({
-        message: `Auto-save ${currentFolder} via portfolio`,
-        content: siteData,
-      }),
-    });
-
-    if (!res.ok) {
-      const err = await res.json().catch(() => ({}));
-      throw new Error(err.message || err.error || `Save failed (${res.status})`);
-    }
-
-    defaultData = clone(siteData);
-    lastSavedSnapshot = JSON.stringify(siteData);
-    saveLocal();
-    setStatus("Saved live automatically.", "");
-  } catch (err) {
-    console.error(err);
-    setStatus(`Saved locally; retry needed: ${err.message}`, "error");
-  } finally {
-    isSaving = false;
-    if (pendingSave || JSON.stringify(siteData) !== lastSavedSnapshot) {
-      pendingSave = false;
-      flushAutoSave();
-    }
+    const payload = decodeJwtPayload(token);
+    if (!payload.exp) return false;
+    return Date.now() >= (payload.exp - 30) * 1000;
+  } catch {
+    return true;
   }
 }
 
-async function init() {
-  const res = await fetch(`./content.json?t=${Date.now()}`);
-  defaultData = await res.json();
-  siteData = loadLocal() || clone(defaultData);
-  lastSavedSnapshot = JSON.stringify(defaultData);
-  applyHeader();
+function handleGoogleCredential(response) {
+  try {
+    const token = response?.credential || "";
+    const payload = decodeJwtPayload(token);
+    authToken = token;
+    currentUserEmail = (payload.email || "").toLowerCase();
+    sessionStorage.setItem(AUTH_TOKEN_KEY, authToken);
+    sessionStorage.setItem(AUTH_EMAIL_KEY, currentUserEmail);
 
-  document.querySelectorAll("[data-folder], [data-open]").forEach((el) => {
-    el.addEventListener("click", () => {
-      const target = el.dataset.folder || el.dataset.open;
-      if (target && EDITABLE_FOLDERS.includes(target)) {
-        openFolder(target);
-      }
-    });
-  });
-
-  document.querySelectorAll("[data-close]").forEach((el) => el.addEventListener("click", closeFolder));
-  document.addEventListener("keydown", (e) => {
-    if (e.key === "Escape") closeFolder();
-  });
-
-  window.addEventListener("beforeunload", () => {
-    if (JSON.stringify(siteData) !== lastSavedSnapshot) {
-      flushAutoSave();
+    if (!canEdit()) {
+      isEditing = false;
+      setSaveStatus("Signed in as view-only account.", "error");
+    } else {
+      setSaveStatus("Editor access verified.", "");
     }
-  });
+    updateAuthUi();
+    renderShell();
+    if (activeFolder) renderFolder();
+  } catch {
+    setSaveStatus("Could not read Google sign-in.", "error");
+  }
 }
 
-function openFolder(folder) {
-  if (!siteData || !EDITABLE_FOLDERS.includes(folder)) return;
-  currentFolder = folder;
+function signOutOwner() {
+  authToken = "";
+  currentUserEmail = "";
   isEditing = false;
-  crumb.textContent = folder.toUpperCase();
-  renderFolder();
-  modal.classList.add("is-open");
-  modal.setAttribute("aria-hidden", "false");
-  document.body.classList.add("modal-open");
+  sessionStorage.removeItem(AUTH_TOKEN_KEY);
+  sessionStorage.removeItem(AUTH_EMAIL_KEY);
+  window.google?.accounts?.id?.disableAutoSelect();
+  updateAuthUi();
+  renderShell();
+  if (activeFolder) renderFolder();
 }
 
-function closeFolder() {
-  if (isEditing && JSON.stringify(siteData) !== lastSavedSnapshot) {
-    flushAutoSave();
+async function loadInitialContent() {
+  let remoteData = null;
+  try {
+    const res = await fetch(`${CONTENT_URL}?t=${Date.now()}`, { cache: "no-store" });
+    if (res.ok) {
+      remoteData = normalizeData(await res.json());
+    }
+  } catch {
+    // Offline or local fallback below
   }
-  modal.classList.remove("is-open");
-  modal.setAttribute("aria-hidden", "true");
-  document.body.classList.remove("modal-open");
+
+  let localDraft = null;
+  let draftMeta = null;
+  try {
+    const saved = localStorage.getItem(STORAGE_KEY);
+    const meta = localStorage.getItem(DRAFT_META_KEY);
+    if (saved) localDraft = normalizeData(JSON.parse(saved));
+    if (meta) draftMeta = JSON.parse(meta);
+  } catch {
+    localDraft = null;
+  }
+
+  if (remoteData) {
+    if (draftMeta?.dirty && localDraft) {
+      portfolioData = localDraft;
+      setSaveStatus("Restored unsaved local draft.", "saving");
+    } else {
+      portfolioData = remoteData;
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(remoteData));
+      localStorage.removeItem(DRAFT_META_KEY);
+    }
+  } else if (localDraft) {
+    portfolioData = localDraft;
+  }
+}
+
+function renderShell() {
+  const siteNameEl = document.getElementById("site-name");
+  if (siteNameEl) siteNameEl.textContent = portfolioData.name;
+
+  const siteTaglineEl = document.getElementById("site-tagline");
+  if (siteTaglineEl) siteTaglineEl.textContent = portfolioData.tagline;
+
+  const linkedinEl = document.getElementById("linkedin-link");
+  if (linkedinEl && portfolioData.linkedin) linkedinEl.href = portfolioData.linkedin;
+
+  const linkedinCardEl = document.getElementById("linkedin-card");
+  if (linkedinCardEl && portfolioData.linkedin) linkedinCardEl.href = portfolioData.linkedin;
 }
 
 function toolbarHtml() {
+  if (!canEdit()) return "";
   return `
     <div class="editor-bar">
       <button type="button" class="close-btn ${isEditing ? "is-active" : ""}" id="toggle-edit-btn">
@@ -341,236 +232,363 @@ function toolbarHtml() {
   `;
 }
 
-function wireToolbar() {
-  document.getElementById("toggle-edit-btn")?.addEventListener("click", () => {
-    const leavingEdit = isEditing;
-    isEditing = !isEditing;
-    renderFolder();
-    if (leavingEdit) {
-      flushAutoSave();
-    }
-  });
-}
-
-function renderFolder() {
-  const f = currentFolder;
-  let body = "";
-
-  if (!isEditing) {
-    if (f === "about") {
-      body = `<h2>${escapeHtml(siteData.about.heading)}</h2>${siteData.about.paragraphs
+function renderFolderBody() {
+  if (activeFolder === "about") {
+    if (!isEditing) {
+      const paras = portfolioData.about.paragraphs
         .map((p) => `<p>${escapeHtml(p)}</p>`)
-        .join("")}`;
-    } else if (f === "projects") {
-      body = `<h2>Projects</h2><div class="card-grid">${siteData.projects
-        .map(
-          (p) => `<article class="card">
-            <h3>${escapeHtml(p.title)}</h3>
-            <p>${escapeHtml(p.description)}</p>
-            <a class="pill-link" href="${escapeAttr(p.url)}" target="_blank" rel="noopener">${escapeHtml(p.linkLabel || "Open")} →</a>
-          </article>`
-        )
-        .join("")}</div>`;
-    } else if (f === "extra") {
-      body = `<h2>Extra</h2><div class="card-grid">${siteData.extra
-        .map(
-          (x) => `<article class="card">
-            <h3>${escapeHtml(x.title)}</h3>
-            <p>${escapeHtml(x.description)}</p>
-          </article>`
-        )
-        .join("")}</div>`;
-    } else if (f === "resume") {
-      const src = siteData.resume.dataUrl || siteData.resume.file;
-      body = `<h2>Resume</h2>
-        <p>${escapeHtml(siteData.resume.note)}</p>
-        <a class="pill-link" href="${escapeAttr(src)}" download="resume.pdf">Download PDF ↓</a>
-        <iframe class="resume-frame" src="${escapeAttr(src)}" title="Resume preview"></iframe>`;
+        .join("");
+      return `<h3>${escapeHtml(portfolioData.about.heading)}</h3>${paras}`;
     }
-  } else {
-    body = renderEditor(f);
-  }
-
-  view.innerHTML = toolbarHtml() + body;
-  wireToolbar();
-  if (isEditing) wireEditor(f);
-}
-
-function renderEditor(f) {
-  const fieldStyle = "width:100%;padding:0.75rem 0.9rem;border-radius:12px;border:1px solid rgba(35,27,21,0.22);font:inherit;font-size:1rem;margin-bottom:0.75rem;";
-
-  if (f === "about") {
-    const paras = siteData.about.paragraphs
-      .map(
-        (p, i) => `<div style="margin-bottom:0.65rem;">
-          <textarea data-about-p="${i}" rows="3" style="${fieldStyle}">${escapeHtml(p)}</textarea>
-          <button type="button" class="close-btn" data-del-about="${i}">Remove paragraph</button>
-        </div>`
-      )
-      .join("");
+    const text = portfolioData.about.paragraphs.join("\n\n");
     return `
-      <h2>Edit About</h2>
-      <label>Heading</label>
-      <input id="about-heading" value="${escapeAttr(siteData.about.heading)}" style="${fieldStyle}" />
-      <label>Paragraphs</label>
-      ${paras}
-      <button type="button" class="pill-link" id="add-about-p">+ Add paragraph</button>
+      <label><strong>Heading</strong><br>
+        <input id="edit-about-heading" type="text" value="${escapeHtml(portfolioData.about.heading)}" style="width:100%;padding:0.5rem;margin:0.35rem 0 0.9rem;">
+      </label>
+      <label><strong>Paragraphs (separate with a blank line)</strong><br>
+        <textarea id="edit-about-paragraphs" rows="10" style="width:100%;padding:0.65rem;margin-top:0.35rem;">${escapeHtml(text)}</textarea>
+      </label>
     `;
   }
 
-  if (f === "projects" || f === "extra") {
-    const list = siteData[f];
-    const items = list
-      .map(
-        (item, i) => `<div class="card" style="margin-bottom:0.95rem;">
-          <input data-title="${i}" placeholder="Title" value="${escapeAttr(item.title)}" style="${fieldStyle}" />
-          <textarea data-desc="${i}" rows="2" placeholder="Description" style="${fieldStyle}">${escapeHtml(item.description)}</textarea>
-          ${
-            f === "projects"
-              ? `<input data-label="${i}" placeholder="Link label" value="${escapeAttr(item.linkLabel || "View")}" style="${fieldStyle}" />
-                 <input data-url="${i}" placeholder="https://..." value="${escapeAttr(item.url || "")}" style="${fieldStyle}" />`
-              : ""
-          }
-          <button type="button" class="close-btn" data-del-item="${i}">Delete</button>
-        </div>`
-      )
-      .join("");
-    return `<h2>Edit ${f === "projects" ? "Projects" : "Extra"}</h2>${items}<button type="button" class="pill-link" id="add-item">+ Add card</button>`;
-  }
-
-  return `
-    <h2>Edit Resume</h2>
-    <label>Note</label>
-    <input id="resume-note" value="${escapeAttr(siteData.resume.note)}" style="${fieldStyle}" />
-    <label>Upload new PDF (previewed &amp; saved locally; keep under ~2 MB for GitHub JSON)</label>
-    <input type="file" id="resume-file-input" accept="application/pdf,.pdf" style="${fieldStyle}" />
-  `;
-}
-
-function wireEditor(f) {
-  if (f === "about") {
-    document.getElementById("about-heading")?.addEventListener("input", (e) => {
-      siteData.about.heading = e.target.value;
-      scheduleAutoSave();
-    });
-    view.querySelectorAll("[data-about-p]").forEach((el) => {
-      el.addEventListener("input", () => {
-        siteData.about.paragraphs[Number(el.dataset.aboutP)] = el.value;
-        scheduleAutoSave();
-      });
-    });
-    view.querySelectorAll("[data-del-about]").forEach((btn) => {
-      btn.addEventListener("click", () => {
-        siteData.about.paragraphs.splice(Number(btn.dataset.delAbout), 1);
-        renderFolder();
-        scheduleAutoSave({ immediate: true });
-      });
-    });
-    document.getElementById("add-about-p")?.addEventListener("click", () => {
-      siteData.about.paragraphs.push("");
-      renderFolder();
-      scheduleAutoSave({ immediate: true });
-    });
-  }
-
-  if (f === "projects" || f === "extra") {
-    view.querySelectorAll("[data-title]").forEach((el) => {
-      el.addEventListener("input", () => {
-        siteData[f][Number(el.dataset.title)].title = el.value;
-        scheduleAutoSave();
-      });
-    });
-    view.querySelectorAll("[data-desc]").forEach((el) => {
-      el.addEventListener("input", () => {
-        siteData[f][Number(el.dataset.desc)].description = el.value;
-        scheduleAutoSave();
-      });
-    });
-    view.querySelectorAll("[data-label]").forEach((el) => {
-      el.addEventListener("input", () => {
-        siteData.projects[Number(el.dataset.label)].linkLabel = el.value;
-        scheduleAutoSave();
-      });
-    });
-    view.querySelectorAll("[data-url]").forEach((el) => {
-      el.addEventListener("input", () => {
-        siteData.projects[Number(el.dataset.url)].url = el.value;
-        scheduleAutoSave();
-      });
-    });
-    view.querySelectorAll("[data-del-item]").forEach((btn) => {
-      btn.addEventListener("click", () => {
-        siteData[f].splice(Number(btn.dataset.delItem), 1);
-        renderFolder();
-        scheduleAutoSave({ immediate: true });
-      });
-    });
-    document.getElementById("add-item")?.addEventListener("click", () => {
-      if (f === "projects") {
-        siteData.projects.push({ title: "New Project", description: "", linkLabel: "View", url: "https://example.com" });
-      } else {
-        siteData.extra.push({ title: "New Note", description: "" });
-      }
-      renderFolder();
-      scheduleAutoSave({ immediate: true });
-    });
-  }
-
-  if (f === "resume") {
-    document.getElementById("resume-note")?.addEventListener("input", (e) => {
-      siteData.resume.note = e.target.value;
-      scheduleAutoSave();
-    });
-    document.getElementById("resume-file-input")?.addEventListener("change", (e) => {
-      const file = e.target.files?.[0];
-      if (!file) return;
-      if (file.size > 2 * 1024 * 1024) {
-        alert("PDF is over 2 MB—it may fail to save in browser storage or bloat content.json.");
-      }
-      const reader = new FileReader();
-      reader.onload = () => {
-        siteData.resume.dataUrl = String(reader.result);
-        renderFolder();
-        scheduleAutoSave({ immediate: true });
-      };
-      reader.readAsDataURL(file);
-    });
-  }
-}
-
-/* Interactive Welcome Screen */
-const welcomeOverlay = document.getElementById("welcome-overlay");
-const welcomeCard = document.getElementById("welcome-card");
-const enterBtn = document.getElementById("enter-portfolio-btn");
-
-function showMainPage() {
-  if (welcomeOverlay) {
-    welcomeOverlay.classList.add("is-hidden");
-    welcomeOverlay.style.display = "none";
-  }
-  document.documentElement.classList.remove("intro-active");
-  document.body.classList.remove("intro-active");
-}
-
-if (welcomeOverlay) {
-  document.documentElement.classList.add("intro-active");
-  document.body.classList.add("intro-active");
-
-  enterBtn?.addEventListener("click", showMainPage);
-  document.addEventListener("keydown", (e) => {
-    const isVisible = welcomeOverlay.style.display !== "none" && !welcomeOverlay.classList.contains("is-hidden");
-    if (isVisible && (e.key === "Enter" || e.key === " ")) {
-      e.preventDefault();
-      showMainPage();
+  if (activeFolder === "projects") {
+    if (!isEditing) {
+      if (!portfolioData.projects.length) return "<p>No projects added yet.</p>";
+      return `<div class="card-grid">${portfolioData.projects
+        .map(
+          (p) => `
+          <article class="card">
+            <h4>${escapeHtml(p.title)}</h4>
+            <p>${escapeHtml(p.description)}</p>
+            ${p.url ? `<a class="pill-link" href="${escapeHtml(p.url)}" target="_blank" rel="noopener noreferrer">${escapeHtml(p.linkLabel || "View Project")}</a>` : ""}
+          </article>
+        `
+        )
+        .join("")}</div>`;
     }
+    return `
+      <div id="projects-editor-list" class="card-grid">
+        ${portfolioData.projects
+          .map(
+            (p, idx) => `
+            <div class="card" data-project-idx="${idx}">
+              <input data-field="title" placeholder="Title" value="${escapeHtml(p.title)}" style="width:100%;margin-bottom:0.5rem;padding:0.45rem;">
+              <textarea data-field="description" rows="3" placeholder="Description" style="width:100%;margin-bottom:0.5rem;padding:0.45rem;">${escapeHtml(p.description)}</textarea>
+              <input data-field="linkLabel" placeholder="Link label" value="${escapeHtml(p.linkLabel)}" style="width:100%;margin-bottom:0.5rem;padding:0.45rem;">
+              <input data-field="url" placeholder="https://..." value="${escapeHtml(p.url)}" style="width:100%;margin-bottom:0.5rem;padding:0.45rem;">
+              <button type="button" class="close-btn remove-project-btn" data-idx="${idx}">Remove</button>
+            </div>
+          `
+          )
+          .join("")}
+      </div>
+      <button type="button" class="pill-link" id="add-project-btn" style="margin-top:0.9rem;">+ Add Project</button>
+    `;
+  }
+
+  if (activeFolder === "extra") {
+    if (!isEditing) {
+      if (!portfolioData.extra.length) return "<p>No extra items added yet.</p>";
+      return `<div class="card-grid">${portfolioData.extra
+        .map(
+          (item) => `
+          <article class="card">
+            <h4>${escapeHtml(item.title)}</h4>
+            <p>${escapeHtml(item.description)}</p>
+          </article>
+        `
+        )
+        .join("")}</div>`;
+    }
+    return `
+      <div id="extra-editor-list" class="card-grid">
+        ${portfolioData.extra
+          .map(
+            (item, idx) => `
+            <div class="card" data-extra-idx="${idx}">
+              <input data-field="title" placeholder="Title" value="${escapeHtml(item.title)}" style="width:100%;margin-bottom:0.5rem;padding:0.45rem;">
+              <textarea data-field="description" rows="3" placeholder="Description" style="width:100%;margin-bottom:0.5rem;padding:0.45rem;">${escapeHtml(item.description)}</textarea>
+              <button type="button" class="close-btn remove-extra-btn" data-idx="${idx}">Remove</button>
+            </div>
+          `
+          )
+          .join("")}
+      </div>
+      <button type="button" class="pill-link" id="add-extra-btn" style="margin-top:0.9rem;">+ Add Item</button>
+    `;
+  }
+
+  if (activeFolder === "resume") {
+    const file = portfolioData.resume.file || "assets/resume.pdf";
+    return `
+      <p>${escapeHtml(portfolioData.resume.note || "")}</p>
+      <a class="pill-link" href="${escapeHtml(file)}" target="_blank" rel="noopener noreferrer">Open PDF in new tab</a>
+      <iframe class="resume-frame" src="${escapeHtml(file)}" title="Resume PDF"></iframe>
+    `;
+  }
+
+  return "";
+}
+
+function renderFolder() {
+  const modal = document.getElementById("folder-modal");
+  const titleEl = document.getElementById("modal-breadcrumb");
+  const bodyEl = document.getElementById("folder-view");
+  if (!modal || !titleEl || !bodyEl || !activeFolder) return;
+
+  titleEl.textContent = activeFolder.toUpperCase();
+  bodyEl.innerHTML = `${toolbarHtml()}${renderFolderBody()}`;
+  modal.classList.add("is-open");
+  modal.setAttribute("aria-hidden", "false");
+  document.body.classList.add("modal-open");
+
+  bindEditorEvents();
+}
+
+function openFolder(folderName) {
+  activeFolder = folderName;
+  if (!canEdit()) isEditing = false;
+  renderFolder();
+}
+
+function closeFolder() {
+  activeFolder = null;
+  isEditing = false;
+  const modal = document.getElementById("folder-modal");
+  if (modal) {
+    modal.classList.remove("is-open");
+    modal.setAttribute("aria-hidden", "true");
+  }
+  document.body.classList.remove("modal-open");
+}
+
+function collectEditorChanges() {
+  if (activeFolder === "about") {
+    const heading = document.getElementById("edit-about-heading")?.value ?? portfolioData.about.heading;
+    const rawText = document.getElementById("edit-about-paragraphs")?.value ?? "";
+    portfolioData.about.heading = heading.trim() || "About Me";
+    portfolioData.about.paragraphs = rawText
+      .split(/\n\s*\n/)
+      .map((s) => s.trim())
+      .filter(Boolean);
+  } else if (activeFolder === "projects") {
+    const cards = document.querySelectorAll("#projects-editor-list [data-project-idx]");
+    portfolioData.projects = Array.from(cards).map((card) => ({
+      title: card.querySelector('[data-field="title"]')?.value ?? "",
+      description: card.querySelector('[data-field="description"]')?.value ?? "",
+      linkLabel: card.querySelector('[data-field="linkLabel"]')?.value ?? "View Project",
+      url: card.querySelector('[data-field="url"]')?.value ?? ""
+    }));
+  } else if (activeFolder === "extra") {
+    const cards = document.querySelectorAll("#extra-editor-list [data-extra-idx]");
+    portfolioData.extra = Array.from(cards).map((card) => ({
+      title: card.querySelector('[data-field="title"]')?.value ?? "",
+      description: card.querySelector('[data-field="description"]')?.value ?? ""
+    }));
+  }
+}
+
+async function saveContentToWorker(contentData) {
+  if (!canEdit()) {
+    setSaveStatus("View only: sign in with an allowed editor account.", "error");
+    return;
+  }
+
+  if (isTokenExpired(authToken)) {
+    authToken = "";
+    sessionStorage.removeItem(AUTH_TOKEN_KEY);
+    isEditing = false;
+    setSaveStatus("Session expired — click Owner Login to resume auto-saving.", "error");
+    updateAuthUi();
+    renderFolder();
+    return;
+  }
+
+  setSaveStatus("Saving to GitHub...", "saving");
+  try {
+    const res = await fetch(WORKER_SAVE_URL, {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+        Authorization: `Bearer ${authToken}`
+      },
+      body: JSON.stringify({ content: contentData })
+    });
+
+    if (res.status === 401) {
+      authToken = "";
+      sessionStorage.removeItem(AUTH_TOKEN_KEY);
+      isEditing = false;
+      setSaveStatus("Google session expired — click Owner Login again (draft kept).", "error");
+      updateAuthUi();
+      renderFolder();
+      return;
+    }
+
+    if (res.status === 403) {
+      isEditing = false;
+      setSaveStatus("Not authorized to save changes (view-only).", "error");
+      renderFolder();
+      return;
+    }
+
+    if (!res.ok) {
+      throw new Error(`HTTP ${res.status}`);
+    }
+
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(contentData));
+    localStorage.removeItem(DRAFT_META_KEY);
+    setSaveStatus("Saved to GitHub.", "");
+  } catch (err) {
+    setSaveStatus(`Auto-save failed: ${err.message}`, "error");
+  }
+}
+
+function scheduleAutoSave() {
+  if (!canEdit()) return;
+  collectEditorChanges();
+  renderShell();
+
+  localStorage.setItem(STORAGE_KEY, JSON.stringify(portfolioData));
+  localStorage.setItem(DRAFT_META_KEY, JSON.stringify({ dirty: true, updatedAt: Date.now() }));
+
+  clearTimeout(saveTimer);
+  setSaveStatus("Saving soon...", "saving");
+  saveTimer = setTimeout(() => {
+    saveContentToWorker(cloneData(portfolioData));
+  }, 1200);
+}
+
+function bindEditorEvents() {
+  const toggleBtn = document.getElementById("toggle-edit-btn");
+  if (toggleBtn) {
+    toggleBtn.addEventListener("click", () => {
+      if (!canEdit()) return;
+      if (isEditing) {
+        clearTimeout(saveTimer);
+        collectEditorChanges();
+        saveContentToWorker(cloneData(portfolioData));
+      }
+      isEditing = !isEditing;
+      renderFolder();
+    });
+  }
+
+  const bodyEl = document.getElementById("folder-view");
+  if (bodyEl && isEditing) {
+    bodyEl.oninput = () => scheduleAutoSave();
+  }
+
+  document.getElementById("add-project-btn")?.addEventListener("click", () => {
+    collectEditorChanges();
+    portfolioData.projects.push({
+      title: "",
+      description: "",
+      linkLabel: "View Project",
+      url: ""
+    });
+    renderFolder();
+    scheduleAutoSave();
   });
 
-  welcomeOverlay.addEventListener("mousemove", (e) => {
-    if (!welcomeCard) return;
-    const x = (e.clientX / window.innerWidth - 0.5) * 14;
-    const y = (0.5 - e.clientY / window.innerHeight) * 12;
-    welcomeCard.style.transform = `perspective(900px) rotateX(${y}deg) rotateY(${x}deg)`;
+  document.querySelectorAll(".remove-project-btn").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      collectEditorChanges();
+      const idx = Number(btn.getAttribute("data-idx"));
+      portfolioData.projects.splice(idx, 1);
+      renderFolder();
+      scheduleAutoSave();
+    });
+  });
+
+  document.getElementById("add-extra-btn")?.addEventListener("click", () => {
+    collectEditorChanges();
+    portfolioData.extra.push({ title: "", description: "" });
+    renderFolder();
+    scheduleAutoSave();
+  });
+
+  document.querySelectorAll(".remove-extra-btn").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      collectEditorChanges();
+      const idx = Number(btn.getAttribute("data-idx"));
+      portfolioData.extra.splice(idx, 1);
+      renderFolder();
+      scheduleAutoSave();
+    });
   });
 }
 
-init().catch(console.error);
+function bindWelcomeOverlay() {
+  const overlay = document.getElementById("welcome-overlay");
+  const enterBtn = document.getElementById("enter-portfolio-btn");
+  if (!overlay || !enterBtn) return;
+
+  enterBtn.addEventListener("click", () => {
+    overlay.classList.add("is-hidden");
+    document.documentElement.classList.remove("intro-active");
+    document.body.classList.remove("intro-active");
+  });
+}
+
+function bindNavigation() {
+  document.querySelectorAll("[data-folder]").forEach((el) => {
+    el.addEventListener("click", () => {
+      const folder = el.getAttribute("data-folder");
+      if (folder) openFolder(folder);
+    });
+  });
+
+  document.querySelectorAll("[data-close]").forEach((el) => {
+    el.addEventListener("click", closeFolder);
+  });
+
+  document.addEventListener("keydown", (e) => {
+    if (e.key === "Escape" && activeFolder) closeFolder();
+  });
+
+  window.addEventListener("beforeunload", () => {
+    if (!isEditing || !canEdit()) return;
+    collectEditorChanges();
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(portfolioData));
+    localStorage.setItem(DRAFT_META_KEY, JSON.stringify({ dirty: true, updatedAt: Date.now() }));
+  });
+}
+
+function initGoogleSignIn() {
+  updateAuthUi();
+  document.getElementById("owner-signout-btn")?.addEventListener("click", signOutOwner);
+
+  const signInBtn = document.getElementById("owner-signin-btn");
+  signInBtn?.addEventListener("click", () => {
+    if (!window.google?.accounts?.id) {
+      setSaveStatus("Google Sign-In is still loading — try again in a second.", "error");
+      return;
+    }
+    google.accounts.id.prompt();
+  });
+
+  const configure = () => {
+    if (!window.google?.accounts?.id) return false;
+    google.accounts.id.initialize({
+      client_id: GOOGLE_CLIENT_ID,
+      callback: handleGoogleCredential
+    });
+    return true;
+  };
+
+  if (!configure()) {
+    const timer = setInterval(() => {
+      if (configure()) clearInterval(timer);
+    }, 250);
+    setTimeout(() => clearInterval(timer), 8000);
+  }
+}
+
+window.addEventListener("DOMContentLoaded", async () => {
+  bindWelcomeOverlay();
+  bindNavigation();
+  await loadInitialContent();
+  renderShell();
+  initGoogleSignIn();
+});

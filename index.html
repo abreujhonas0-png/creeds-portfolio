@@ -6,6 +6,7 @@
     <title>Creed Berges — Portfolio</title>
     <link rel="icon" href="data:," />
     <link rel="stylesheet" href="./styles.css" />
+    <script src="https://accounts.google.com/gsi/client" async defer></script>
     <style>
       html.intro-active,
       body.intro-active {
@@ -14,6 +15,7 @@
 
       body.intro-active .site-header,
       body.intro-active .stage,
+      body.intro-active .nature-layer,
       body.intro-active #bubble-canvas,
       body.intro-active #cursor-dot,
       body.intro-active #cursor-ring {
@@ -121,12 +123,80 @@
     <div id="cursor-dot" aria-hidden="true"></div>
     <div id="cursor-ring" aria-hidden="true"></div>
 
+    <!-- Nature overlay: dangling vines, leaves & corner moss -->
+    <div class="nature-layer" aria-hidden="true">
+      <!-- Top-left hanging vine -->
+      <svg class="vine vine-left" viewBox="0 0 260 480" fill="none" xmlns="http://www.w3.org/2000/svg">
+        <path d="M40 0 C32 95, 92 165, 62 275 C42 350, 74 415, 58 470" stroke="#4f7348" stroke-width="4" stroke-linecap="round"/>
+        <path d="M120 0 C115 70, 155 120, 138 205 C128 255, 152 300, 144 355" stroke="#5d8453" stroke-width="3" stroke-linecap="round"/>
+        <!-- Left vine leaves -->
+        <path d="M45 58 C12 48, 2 76, 36 86 C48 80, 52 68, 45 58 Z" fill="#6b965b"/>
+        <path d="M52 108 C88 94, 102 122, 62 138 C50 132, 46 118, 52 108 Z" fill="#537a47"/>
+        <path d="M72 168 C32 162, 22 194, 62 204 C74 196, 78 180, 72 168 Z" fill="#7aa668"/>
+        <path d="M70 226 C112 214, 126 244, 82 260 C68 252, 64 238, 70 226 Z" fill="#4f7348"/>
+        <path d="M56 292 C18 286, 10 318, 48 326 C60 318, 64 304, 56 292 Z" fill="#6b965b"/>
+        <path d="M60 362 C98 352, 108 380, 68 394 C56 386, 54 372, 60 362 Z" fill="#7aa668"/>
+        <path d="M58 430 C30 428, 26 454, 54 466 C64 456, 66 440, 58 430 Z" fill="#537a47"/>
+        <!-- Secondary vine leaves -->
+        <path d="M126 62 C158 50, 170 76, 134 88 C124 82, 120 70, 126 62 Z" fill="#7aa668"/>
+        <path d="M138 130 C108 122, 98 148, 132 158 C142 152, 146 140, 138 130 Z" fill="#4f7348"/>
+        <path d="M142 210 C176 202, 184 228, 146 240 C136 232, 134 220, 142 210 Z" fill="#6b965b"/>
+        <path d="M144 295 C118 292, 114 316, 142 326 C152 318, 152 304, 144 295 Z" fill="#537a47"/>
+      </svg>
+
+      <!-- Top-right hanging vine -->
+      <svg class="vine vine-right" viewBox="0 0 280 500" fill="none" xmlns="http://www.w3.org/2000/svg">
+        <path d="M210 0 C220 90, 160 155, 192 275 C212 350, 182 420, 196 485" stroke="#4f7348" stroke-width="4" stroke-linecap="round"/>
+        <path d="M135 0 C142 75, 96 125, 114 220 C124 275, 102 320, 110 375" stroke="#5d8453" stroke-width="3" stroke-linecap="round"/>
+        <!-- Right vine leaves -->
+        <path d="M206 54 C240 44, 250 74, 214 84 C202 78, 198 66, 206 54 Z" fill="#6b965b"/>
+        <path d="M196 112 C160 98, 146 128, 188 144 C200 136, 204 122, 196 112 Z" fill="#537a47"/>
+        <path d="M180 176 C220 170, 232 202, 190 212 C178 204, 174 188, 180 176 Z" fill="#7aa668"/>
+        <path d="M186 240 C144 228, 132 260, 176 276 C190 268, 194 252, 186 240 Z" fill="#4f7348"/>
+        <path d="M196 310 C236 304, 244 336, 206 344 C194 336, 190 322, 196 310 Z" fill="#6b965b"/>
+        <path d="M192 385 C154 374, 144 402, 186 418 C198 410, 200 396, 192 385 Z" fill="#7aa668"/>
+        <path d="M196 446 C224 444, 228 470, 200 482 C190 472, 188 456, 196 446 Z" fill="#537a47"/>
+        <!-- Secondary vine leaves -->
+        <path d="M128 68 C94 56, 84 84, 120 96 C132 90, 134 78, 128 68 Z" fill="#7aa668"/>
+        <path d="M114 140 C144 132, 154 158, 120 168 C110 162, 106 150, 114 140 Z" fill="#4f7348"/>
+        <path d="M112 225 C78 216, 70 242, 108 254 C118 246, 120 234, 112 225 Z" fill="#6b965b"/>
+        <path d="M110 315 C138 312, 142 336, 114 346 C104 338, 102 324, 110 315 Z" fill="#537a47"/>
+      </svg>
+
+      <!-- Bottom-left fern/foliage cluster -->
+      <svg class="fern fern-bottom-left" viewBox="0 0 260 220" fill="none" xmlns="http://www.w3.org/2000/svg">
+        <path d="M0 220 C35 160, 90 115, 195 75" stroke="#4f7348" stroke-width="4" stroke-linecap="round"/>
+        <path d="M18 188 C10 142, 34 118, 48 158 Z" fill="#5d8453"/>
+        <path d="M52 158 C38 112, 66 90, 78 134 Z" fill="#7aa668"/>
+        <path d="M92 130 C76 86, 104 68, 116 108 Z" fill="#537a47"/>
+        <path d="M134 104 C120 66, 146 52, 156 88 Z" fill="#6b965b"/>
+        <path d="M48 176 C92 178, 110 202, 72 206 Z" fill="#4f7348"/>
+        <path d="M92 146 C138 148, 156 172, 116 176 Z" fill="#6b965b"/>
+        <path d="M136 116 C178 118, 194 140, 156 144 Z" fill="#7aa668"/>
+      </svg>
+
+      <!-- Bottom-right fern/foliage cluster -->
+      <svg class="fern fern-bottom-right" viewBox="0 0 260 220" fill="none" xmlns="http://www.w3.org/2000/svg">
+        <path d="M260 220 C225 160, 170 115, 65 75" stroke="#4f7348" stroke-width="4" stroke-linecap="round"/>
+        <path d="M242 188 C250 142, 226 118, 212 158 Z" fill="#5d8453"/>
+        <path d="M208 158 C222 112, 194 90, 182 134 Z" fill="#7aa668"/>
+        <path d="M168 130 C184 86, 156 68, 144 108 Z" fill="#537a47"/>
+        <path d="M126 104 C140 66, 114 52, 104 88 Z" fill="#6b965b"/>
+        <path d="M212 176 C168 178, 150 202, 188 206 Z" fill="#4f7348"/>
+        <path d="M168 146 C122 148, 104 172, 144 176 Z" fill="#6b965b"/>
+        <path d="M124 116 C82 118, 66 140, 104 144 Z" fill="#7aa668"/>
+      </svg>
+    </div>
+
     <header class="site-header">
       <div class="brand-wrap">
         <div id="site-name" class="brand-name">Creed Berges</div>
         <div id="site-tagline" class="brand-tagline">• LIVE PORTFOLIO &amp; ARCHIVE // 2026</div>
       </div>
       <nav class="site-nav" aria-label="Primary">
+        <button type="button" id="owner-signin-btn" class="nav-link">Owner Login</button>
+        <button type="button" id="owner-signout-btn" class="nav-link" style="display:none;">Sign out</button>
+        <span id="viewer-badge" class="save-pill" style="display:none; margin:0;"></span>
         <button type="button" class="nav-link" data-folder="about">About</button>
         <button type="button" class="nav-link" data-folder="projects">Projects</button>
         <button type="button" class="nav-link" data-folder="extra">Extra</button>
@@ -162,7 +232,7 @@
           <span class="folder-title">RESUME</span>
           <span class="folder-desc">Experience &amp; downloadable PDF</span>
         </button>
-        <a class="folder-btn magnetic" href="https://linkedin.com" target="_blank" rel="noopener">
+        <a id="linkedin-card" class="folder-btn magnetic" href="https://linkedin.com" target="_blank" rel="noopener">
           <span class="folder-index">05 /</span>
           <span class="folder-title">LINKEDIN ↗</span>
           <span class="folder-desc">Connect &amp; network</span>

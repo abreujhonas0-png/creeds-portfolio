@@ -20,6 +20,10 @@ body.modal-open,
 body.intro-active {
   overflow: hidden;
 }
+body.intro-active .nature-layer {
+  opacity: 0;
+  pointer-events: none;
+}
 
 #bubble-canvas {
   position: fixed;
@@ -90,13 +94,21 @@ body.intro-active {
 }
 
 .nav-link {
-  background: none;
-  border: none;
+  background: rgba(122, 166, 104, 0.22); /* Soft translucent sage green */
+  border: 1px solid rgba(122, 166, 104, 0.45);
+  border-radius: 999px;
   font: inherit;
   font-size: 1.02rem;
   cursor: pointer;
   color: inherit;
-  padding: 0.45rem 0.75rem;
+  padding: 0.45rem 1.05rem;
+  transition: background 0.2s ease, transform 0.2s ease, border-color 0.2s ease;
+}
+
+.nav-link:hover {
+  background: rgba(122, 166, 104, 0.4);
+  border-color: rgba(122, 166, 104, 0.75);
+  transform: translateY(-2px);
 }
 
 .pill-link,
@@ -113,6 +125,18 @@ body.intro-active {
   font-size: 0.98rem;
   text-decoration: none;
   cursor: pointer;
+}
+
+.pill-link {
+  background: rgba(122, 166, 104, 0.85);
+  color: #1d261a;
+  border-color: transparent;
+  font-weight: 600;
+}
+
+.pill-link:hover {
+  background: rgba(138, 186, 118, 0.95);
+  transform: translateY(-2px);
 }
 
 .pill-link.is-active,
@@ -365,4 +389,81 @@ body.intro-active {
 .welcome-btn:hover {
   transform: translateY(-2px) scale(1.04);
   box-shadow: 0 16px 32px rgba(35, 27, 21, 0.18);
+}
+
+/* Nature overlay: dangling vines & swaying corner foliage */
+.nature-layer {
+  position: fixed;
+  inset: 0;
+  z-index: 1;
+  pointer-events: none;
+  overflow: hidden;
+}
+
+.vine {
+  position: absolute;
+  top: -8px;
+  width: clamp(140px, 18vw, 250px);
+  height: auto;
+  opacity: 0.88;
+  transform-origin: top center;
+  filter: drop-shadow(0 8px 16px rgba(0, 0, 0, 0.25));
+}
+
+.vine-left {
+  left: -12px;
+  animation: vineSwayLeft 7s ease-in-out infinite;
+}
+
+.vine-right {
+  right: -12px;
+  animation: vineSwayRight 8.5s ease-in-out infinite;
+}
+
+.fern {
+  position: absolute;
+  bottom: -14px;
+  width: clamp(150px, 19vw, 250px);
+  height: auto;
+  opacity: 0.72;
+  filter: drop-shadow(0 8px 16px rgba(0, 0, 0, 0.22));
+}
+
+.fern-bottom-left {
+  left: -16px;
+  transform-origin: bottom left;
+  animation: fernBreathe 9s ease-in-out infinite;
+}
+
+.fern-bottom-right {
+  right: -16px;
+  transform-origin: bottom right;
+  animation: fernBreathe 10.5s ease-in-out infinite reverse;
+}
+
+@keyframes vineSwayLeft {
+  0%, 100% { transform: rotate(0deg); }
+  50% { transform: rotate(2.4deg); }
+}
+
+@keyframes vineSwayRight {
+  0%, 100% { transform: rotate(0deg); }
+  50% { transform: rotate(-2.6deg); }
+}
+
+@keyframes fernBreathe {
+  0%, 100% { transform: rotate(0deg) scale(1); }
+  50% { transform: rotate(1.6deg) scale(1.03); }
+}
+
+/* Keep vines subtle on small phone screens */
+@media (max-width: 640px) {
+  .vine {
+    width: 115px;
+    opacity: 0.65;
+  }
+  .fern {
+    width: 120px;
+    opacity: 0.55;
+  }
 }
