@@ -330,6 +330,172 @@ function renderFolderBody() {
   return "";
 }
 
+function initBubbleCanvas() {
+  const canvas = document.getElementById("bubble-canvas");
+  if (!canvas) return;
+  const ctx = canvas.getContext("2d");
+  if (!ctx) return;
+
+  const colors = [
+    "rgba(246, 175, 210, 0.52)", // soft pink
+    "rgba(198, 176, 248, 0.52)", // soft lavender
+    "rgba(165, 218, 248, 0.52)", // soft sky blue
+    "rgba(165, 214, 174, 0.48)"  // soft sage
+  ];
+
+  let width = 0;
+  let height = 0;
+  const bubbles = [];
+  const pops = [];
+
+  const mouse = { x: -9999, y: -9999, active: false };
+
+  function resize() {
+    width = canvas.width = window.innerWidth;
+    height = canvas.height = window.innerHeight;
+  }
+
+  function createBubble(randomY = true) {
+    const r = 45 + Math.random() * 90;
+    const baseVx = (Math.random() - 0.5) * 0.25;
+    const baseVy = -(0.15 + Math.random() * 0.32);
+    return {
+      x: Math.random() * width,
+      y: randomY ? Math.random() * height : height + r,
+      r,
+      vx: baseVx,
+      vy: baseVy,
+      baseVx,
+      baseVy,
+      color: colors[Math.floor(Math.random() * colors.length)]
+    };
+  }
+
+  function spawnPop(b) {
+    for (let i = 0; i < 10; i += 1) {
+      const angle = (Math.PI * 2 * i) / 10 + (Math.random() - 0.5) * 0.4;
+      const speed = 1.5 + Math.random() * 2.5;
+      pops.push({
+        x: b.x,
+        y: b.y,
+        r: 4 + Math.random() * 7,
+        vx: Math.cos(angle) * speed,
+        vy: Math.sin(angle) * speed,
+        life: 1,
+        color: b.color
+      });
+    }
+  }
+
+  resize();
+  window.addEventListener("resize", resize);
+
+  window.addEventListener("mousemove", (e) => {
+    mouse.x = e.clientX;
+    mouse.y = e.clientY;
+    mouse.active = true;
+  });
+
+  window.addEventListener("mouseleave", () => {
+    mouse.active = false;
+  });
+
+  window.addEventListener("click", (e) => {
+    // Don't pop bubbles when clicking buttons, links, or inside the open modal
+    if (e.target.closest("button, a, input, textarea, .modal-sheet")) return;
+
+    for (let i = bubbles.length - 1; i >= 0; i -= 1) {
+      const b = bubbles[i];
+      const dx = e.clientX - b.x;
+      const dy = e.clientY - b.y;
+      if (Math.hypot(dx, dy) <= b.r) {
+        spawnPop(b);
+        bubbles[i] = createBubble(false);
+        break;
+      }
+    }
+  });
+
+  for (let i = 0; i < 14; i += 1) {
+    bubbles.push(createBubble(true));
+  }
+
+  function draw() {
+    ctx.clearRect(0, 0, width, height);
+
+    for (const b of bubbles) {
+      // Gently push bubble away from cursor
+      if (mouse.active) {
+        const dx = b.x - mouse.x;
+        const dy = b.y - mouse.y;
+        const dist = Math.hypot(dx, dy);
+        const repelRadius = b.r + 95;
+        if (dist > 0 && dist < repelRadius) {
+          const force = (1 - dist / repelRadius) * 0.45;
+          b.vx += (dx / dist) * force;
+          b.vy += (dy / dist) * force;
+        }
+      }
+
+      // Smoothly ease velocity back to normal gentle drift
+      b.vx += (b.baseVx - b.vx) * 0.03;
+      b.vy += (b.baseVy - b.vy) * 0.03;
+
+      b.x += b.vx;
+      b.y += b.vy;
+
+      if (b.y + b.r < -20) {
+        Object.assign(b, createBubble(false));
+      }
+      if (b.x - b.r > width + 20) b.x = -b.r;
+      if (b.x + b.r < -20) b.x = width + b.r;
+
+      const grad = ctx.createRadialGradient(
+        b.x - b.r * 0.28,
+        b.y - b.r * 0.28,
+        b.r * 0.08,
+        b.x,
+        b.y,
+        b.r
+      );
+      grad.addColorStop(0, "rgba(255, 255, 255, 0.72)");
+      grad.addColorStop(0.55, b.color);
+      grad.addColorStop(1, "rgba(255, 255, 255, 0)");
+
+      ctx.beginPath();
+      ctx.arc(b.x, b.y, b.r, 0, Math.PI * 2);
+      ctx.fillStyle = grad;
+      ctx.fill();
+    }
+
+    // Draw pop particles
+    for (let i = pops.length - 1; i >= 0; i -= 1) {
+      const p = pops[i];
+      p.x += p.vx;
+      p.y += p.vy;
+      p.vx *= 0.96;
+      p.vy *= 0.96;
+      p.life -= 0.03;
+
+      if (p.life <= 0) {
+        pops.splice(i, 1);
+        continue;
+      }
+
+      ctx.globalAlpha = p.life;
+      ctx.beginPath();
+      ctx.arc(p.x, p.y, p.r, 0, Math.PI * 2);
+      ctx.fillStyle = p.color;
+      ctx.fill();
+      ctx.globalAlpha = 1;
+    }
+
+    requestAnimationFrame(draw);
+  }
+
+  draw();
+}
+
 function renderFolder() {
   const modal = document.getElementById("folder-modal");
   const titleEl = document.getElementById("modal-breadcrumb");
@@ -586,6 +752,7 @@ function initGoogleSignIn() {
 }
 
 window.addEventListener("DOMContentLoaded", async () => {
+  initBubbleCanvas();
   bindWelcomeOverlay();
   bindNavigation();
   await loadInitialContent();
