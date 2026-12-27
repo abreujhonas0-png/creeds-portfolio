@@ -87,7 +87,7 @@ class Bubble {
 const bubbles = Array.from({ length: 14 }, () => new Bubble(true));
 
 window.addEventListener("click", (e) => {
-  if (e.target.closest("button, a, .modal-sheet")) return;
+  if (e.target.closest("button, a, .modal-sheet, .welcome-card")) return;
   for (let i = 0; i < 3; i++) {
     const b = new Bubble(false);
     b.x = e.clientX + (Math.random() - 0.5) * 30;
@@ -140,15 +140,14 @@ document.querySelectorAll(".folder-btn").forEach((btn) => {
   btn.addEventListener("mouseleave", () => { btn.style.transform = ""; });
 });
 
-/* Data + No-Code Editor + GitHub CMS */
+/* Data + No-Code Editor + Live Auto-Publish */
 const STORAGE_KEY = "creed_portfolio_content_v1";
-const GH_KEY = "creed_portfolio_gh_config_v1";
 const EDITABLE_FOLDERS = ["about", "projects", "extra", "resume"];
+const WORKER_SAVE_URL = "https://save-the-worker.abreujhonas0.workers.dev/";
 
 let defaultData = null;
 let siteData = null;
 let isEditing = false;
-let showGhSettings = false;
 let currentFolder = "about";
 
 const modal = document.getElementById("folder-modal");
@@ -177,19 +176,6 @@ function loadLocal() {
   } catch {
     return null;
   }
-}
-
-function loadGhConfig() {
-  try {
-    const raw = localStorage.getItem(GH_KEY);
-    return raw ? JSON.parse(raw) : { owner: "", repo: "", branch: "main", path: "content.json", token: "" };
-  } catch {
-    return { owner: "", repo: "", branch: "main", path: "content.json", token: "" };
-  }
-}
-
-function saveGhConfig(cfg) {
-  localStorage.setItem(GH_KEY, JSON.stringify(cfg));
 }
 
 function applyHeader() {
@@ -222,6 +208,7 @@ function importJsonFile(file) {
       saveLocal();
       applyHeader();
       renderFolder();
+      publishToGitHub(document.getElementById("gh-status"));
     } catch {
       alert("That file isn't valid JSON.");
     }
@@ -229,32 +216,12 @@ function importJsonFile(file) {
   reader.readAsText(file);
 }
 
-function toBase64Utf8(str) {
-  const bytes = new TextEncoder().encode(str);
-  let bin = "";
-  bytes.forEach((b) => (bin += String.fromCharCode(b)));
-  return btoa(bin);
-}
-
-const WORKER_SAVE_URL = "https://creeds-portfolio.abreujhonas0.workers.dev/";
-
 async function publishToGitHub(statusEl) {
-  const cfg = loadGhConfig();
-  const password = cfg.token; // reusing the saved field as the edit password
-  if (!password) {
-    showGhSettings = true;
-    renderFolder();
-    return;
-  }
-
-  statusEl.textContent = "Saving live...";
+  if (statusEl) statusEl.textContent = "Saving live...";
   try {
     const res = await fetch(WORKER_SAVE_URL, {
       method: "POST",
-      headers: {
-        "Content-Type": "application/json",
-        "x-edit-password": password,
-      },
+      headers: { "Content-Type": "application/json" },
       body: JSON.stringify({
         message: `Update ${currentFolder} via portfolio editor`,
         content: siteData,
@@ -263,14 +230,15 @@ async function publishToGitHub(statusEl) {
 
     if (!res.ok) {
       const err = await res.json().catch(() => ({}));
-      throw new Error(err.error || `Save failed (${res.status})`);
+      throw new Error(err.message || err.error || `Save failed (${res.status})`);
     }
 
     defaultData = clone(siteData);
-    statusEl.textContent = "Saved to GitHub! Live site updates shortly.";
+    saveLocal();
+    if (statusEl) statusEl.textContent = "Saved live! GitHub Pages will update shortly.";
   } catch (err) {
     console.error(err);
-    statusEl.textContent = `Error: ${err.message}`;
+    if (statusEl) statusEl.textContent = `Error: ${err.message}`;
   }
 }
 
@@ -299,7 +267,6 @@ function openFolder(folder) {
   if (!siteData || !EDITABLE_FOLDERS.includes(folder)) return;
   currentFolder = folder;
   isEditing = false;
-  showGhSettings = false;
   crumb.textContent = folder.toUpperCase();
   renderFolder();
   modal.classList.add("is-open");
@@ -316,9 +283,7 @@ function closeFolder() {
 function toolbarHtml() {
   return `
     <div style="display:flex;flex-wrap:wrap;gap:0.5rem;margin-bottom:0.85rem;align-items:center;">
-      <button type="button" class="close-btn" id="toggle-edit-btn">${isEditing ? "Done editing" : "Edit folder"}</button>
-      <button type="button" class="close-btn" id="publish-gh-btn">Publish to GitHub</button>
-      <button type="button" class="close-btn" id="toggle-gh-btn">GitHub Settings</button>
+      <button type="button" class="close-btn" id="toggle-edit-btn">${isEditing ? "Done & Save Live" : "Edit folder"}</button>
       <button type="button" class="close-btn" id="export-json-btn">Export JSON</button>
       <label class="close-btn" style="cursor:pointer;">
         Import JSON
@@ -330,33 +295,15 @@ function toolbarHtml() {
   `;
 }
 
-function ghSettingsHtml() {
-  const cfg = loadGhConfig();
-  const field = "width:100%;padding:0.5rem 0.65rem;border-radius:10px;border:1px solid rgba(35,27,21,0.2);font:inherit;margin-bottom:0.55rem;";
-  return `
-    <div class="card" style="margin-bottom:1rem;background:#faf8f5;">
-      <h3 style="margin:0 0 0.5rem;">GitHub CMS Settings (saved in this browser only)</h3>
-      <input id="gh-owner" placeholder="GitHub username or org (e.g. creedberges)" value="${escapeAttr(cfg.owner)}" style="${field}" />
-      <input id="gh-repo" placeholder="Repository name (e.g. portfolio)" value="${escapeAttr(cfg.repo)}" style="${field}" />
-      <input id="gh-branch" placeholder="Branch (default: main)" value="${escapeAttr(cfg.branch || "main")}" style="${field}" />
-      <input id="gh-path" placeholder="File path (default: content.json)" value="${escapeAttr(cfg.path || "content.json")}" style="${field}" />
-      <input id="gh-token" type="password" placeholder="Fine-grained Personal Access Token (Contents: Read & write)" value="${escapeAttr(cfg.token)}" style="${field}" />
-      <button type="button" class="pill-link" id="save-gh-btn">Save GitHub Settings</button>
-    </div>
-  `;
-}
-
 function wireToolbar() {
-  const statusEl = document.getElementById("gh-status");
   document.getElementById("toggle-edit-btn")?.addEventListener("click", () => {
+    const wasEditing = isEditing;
     isEditing = !isEditing;
     renderFolder();
+    if (wasEditing) {
+      publishToGitHub(document.getElementById("gh-status"));
+    }
   });
-  document.getElementById("toggle-gh-btn")?.addEventListener("click", () => {
-    showGhSettings = !showGhSettings;
-    renderFolder();
-  });
-  document.getElementById("publish-gh-btn")?.addEventListener("click", () => publishToGitHub(statusEl));
   document.getElementById("export-json-btn")?.addEventListener("click", downloadJson);
   document.getElementById("import-json-input")?.addEventListener("change", (e) => {
     const file = e.target.files?.[0];
@@ -366,20 +313,7 @@ function wireToolbar() {
     siteData[currentFolder] = clone(defaultData[currentFolder]);
     saveLocal();
     renderFolder();
-  });
-
-  document.getElementById("save-gh-btn")?.addEventListener("click", () => {
-    saveGhConfig({
-      owner: document.getElementById("gh-owner").value.trim(),
-      repo: document.getElementById("gh-repo").value.trim(),
-      branch: document.getElementById("gh-branch").value.trim() || "main",
-      path: document.getElementById("gh-path").value.trim() || "content.json",
-      token: document.getElementById("gh-token").value.trim(),
-    });
-    showGhSettings = false;
-    renderFolder();
-    const s = document.getElementById("gh-status");
-    if (s) s.textContent = "GitHub settings saved in this browser.";
+    publishToGitHub(document.getElementById("gh-status"));
   });
 }
 
@@ -422,7 +356,7 @@ function renderFolder() {
     body = renderEditor(f);
   }
 
-  view.innerHTML = toolbarHtml() + (showGhSettings ? ghSettingsHtml() : "") + body;
+  view.innerHTML = toolbarHtml() + body;
   wireToolbar();
   if (isEditing) wireEditor(f);
 }
@@ -568,5 +502,40 @@ function wireEditor(f) {
     });
   }
 }
+
+const welcomeOverlay = document.getElementById("welcome-overlay");
+const welcomeCard = document.getElementById("welcome-card");
+const enterBtn = document.getElementById("enter-portfolio-btn");
+
+function showMainPage() {
+  if (welcomeOverlay) {
+    welcomeOverlay.classList.add("is-hidden");
+    welcomeOverlay.style.display = "none";
+  }
+  document.documentElement.classList.remove("intro-active");
+  document.body.classList.remove("intro-active");
+}
+
+if (welcomeOverlay) {
+  document.documentElement.classList.add("intro-active");
+  document.body.classList.add("intro-active");
+
+  enterBtn?.addEventListener("click", showMainPage);
+  document.addEventListener("keydown", (e) => {
+    const isVisible = welcomeOverlay.style.display !== "none" && !welcomeOverlay.classList.contains("is-hidden");
+    if (isVisible && (e.key === "Enter" || e.key === " ")) {
+      e.preventDefault();
+      showMainPage();
+    }
+  });
+
+  welcomeOverlay.addEventListener("mousemove", (e) => {
+    if (!welcomeCard) return;
+    const x = (e.clientX / window.innerWidth - 0.5) * 14;
+    const y = (0.5 - e.clientY / window.innerHeight) * 12;
+    welcomeCard.style.transform = `perspective(900px) rotateX(${y}deg) rotateY(${x}deg)`;
+  });
+}
+
 
 init().catch(console.error);
