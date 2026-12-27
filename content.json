@@ -15,12 +15,6 @@
       "description": "Description:",
       "linkLabel": "View Project",
       "url": "https://example.com"
-    },
-    {
-      "title": "Project Two",
-      "description": "Description:",
-      "linkLabel": "View Project",
-      "url": "https://example.com"
     }
   ],
   "extra": [
