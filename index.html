@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="en">
+<html lang="en" class="intro-active">
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
@@ -7,105 +7,6 @@
     <link rel="icon" href="data:," />
     <link rel="stylesheet" href="./styles.css" />
     <script src="https://accounts.google.com/gsi/client" async defer></script>
-    <style>
-      html.intro-active,
-      body.intro-active {
-        overflow: hidden;
-      }
-
-      body.intro-active .site-header,
-      body.intro-active .stage,
-      body.intro-active .nature-layer,
-      body.intro-active #bubble-canvas,
-      body.intro-active #cursor-dot,
-      body.intro-active #cursor-ring {
-        opacity: 0;
-        pointer-events: none;
-      }
-
-      #welcome-overlay.welcome-overlay {
-        position: fixed;
-        inset: 0;
-        width: 100vw;
-        height: 100vh;
-        z-index: 999999;
-        display: flex;
-        align-items: center;
-        justify-content: center;
-        padding: 1.75rem;
-        background: linear-gradient(135deg, #fdfaf6 0%, #f6eff9 50%, #eef6fb 100%);
-        transition: opacity 0.45s ease, visibility 0.45s ease;
-      }
-
-      #welcome-overlay.welcome-overlay.is-hidden {
-        display: none;
-        opacity: 0;
-        visibility: hidden;
-        pointer-events: none;
-      }
-
-      .welcome-card {
-        width: min(560px, 100%);
-        padding: 3.35rem 2.5rem;
-        text-align: center;
-        border-radius: 34px;
-        background: rgba(255, 255, 255, 0.84);
-        border: 1px solid rgba(255, 255, 255, 0.96);
-        box-shadow: 0 28px 70px rgba(35, 27, 21, 0.12);
-        backdrop-filter: blur(18px);
-        -webkit-backdrop-filter: blur(18px);
-        transition: transform 0.16s ease-out;
-        will-change: transform;
-      }
-
-      .welcome-badge {
-        display: inline-block;
-        font-size: 0.82rem;
-        font-weight: 700;
-        letter-spacing: 0.16em;
-        padding: 0.45rem 0.95rem;
-        border-radius: 999px;
-        background: rgba(218, 202, 248, 0.45);
-        color: #3a2e25;
-        margin-bottom: 1.25rem;
-      }
-
-      .welcome-title {
-        margin: 0 0 0.85rem;
-        font-size: clamp(2.5rem, 5.5vw, 3.5rem);
-        line-height: 1.08;
-        color: #231b15;
-      }
-
-      .welcome-sub {
-        margin: 0 0 2.15rem;
-        font-size: 1.18rem;
-        line-height: 1.55;
-        color: rgba(35, 27, 21, 0.72);
-      }
-
-      .welcome-btn {
-        display: inline-flex;
-        align-items: center;
-        gap: 0.45rem;
-        padding: 1.05rem 2.25rem;
-        border: none;
-        border-radius: 999px;
-        font: inherit;
-        font-size: 1.1rem;
-        font-weight: 600;
-        color: #231b15;
-        background: linear-gradient(135deg, #f6c8de, #d8caf8, #c4e8f8);
-        box-shadow: 0 12px 26px rgba(35, 27, 21, 0.14);
-        cursor: pointer;
-        transition: transform 0.2s ease, box-shadow 0.2s ease;
-      }
-
-      .welcome-btn:hover {
-        transform: translateY(-2px) scale(1.04);
-        box-shadow: 0 16px 32px rgba(35, 27, 21, 0.18);
-      }
-    </style>
   </head>
   <body class="intro-active">
     <div id="welcome-overlay" class="welcome-overlay" role="dialog" aria-label="Welcome screen">
@@ -120,6 +21,7 @@
     </div>
 
     <canvas id="bubble-canvas" aria-hidden="true"></canvas>
+    <canvas id="pet-canvas" aria-hidden="true"></canvas>
     <div id="cursor-dot" aria-hidden="true"></div>
     <div id="cursor-ring" aria-hidden="true"></div>
 
@@ -129,7 +31,6 @@
       <svg class="vine vine-left" viewBox="0 0 260 480" fill="none" xmlns="http://www.w3.org/2000/svg">
         <path d="M40 0 C32 95, 92 165, 62 275 C42 350, 74 415, 58 470" stroke="#4f7348" stroke-width="4" stroke-linecap="round"/>
         <path d="M120 0 C115 70, 155 120, 138 205 C128 255, 152 300, 144 355" stroke="#5d8453" stroke-width="3" stroke-linecap="round"/>
-        <!-- Left vine leaves -->
         <path d="M45 58 C12 48, 2 76, 36 86 C48 80, 52 68, 45 58 Z" fill="#6b965b"/>
         <path d="M52 108 C88 94, 102 122, 62 138 C50 132, 46 118, 52 108 Z" fill="#537a47"/>
         <path d="M72 168 C32 162, 22 194, 62 204 C74 196, 78 180, 72 168 Z" fill="#7aa668"/>
@@ -137,7 +38,6 @@
         <path d="M56 292 C18 286, 10 318, 48 326 C60 318, 64 304, 56 292 Z" fill="#6b965b"/>
         <path d="M60 362 C98 352, 108 380, 68 394 C56 386, 54 372, 60 362 Z" fill="#7aa668"/>
         <path d="M58 430 C30 428, 26 454, 54 466 C64 456, 66 440, 58 430 Z" fill="#537a47"/>
-        <!-- Secondary vine leaves -->
         <path d="M126 62 C158 50, 170 76, 134 88 C124 82, 120 70, 126 62 Z" fill="#7aa668"/>
         <path d="M138 130 C108 122, 98 148, 132 158 C142 152, 146 140, 138 130 Z" fill="#4f7348"/>
         <path d="M142 210 C176 202, 184 228, 146 240 C136 232, 134 220, 142 210 Z" fill="#6b965b"/>
@@ -148,7 +48,6 @@
       <svg class="vine vine-right" viewBox="0 0 280 500" fill="none" xmlns="http://www.w3.org/2000/svg">
         <path d="M210 0 C220 90, 160 155, 192 275 C212 350, 182 420, 196 485" stroke="#4f7348" stroke-width="4" stroke-linecap="round"/>
         <path d="M135 0 C142 75, 96 125, 114 220 C124 275, 102 320, 110 375" stroke="#5d8453" stroke-width="3" stroke-linecap="round"/>
-        <!-- Right vine leaves -->
         <path d="M206 54 C240 44, 250 74, 214 84 C202 78, 198 66, 206 54 Z" fill="#6b965b"/>
         <path d="M196 112 C160 98, 146 128, 188 144 C200 136, 204 122, 196 112 Z" fill="#537a47"/>
         <path d="M180 176 C220 170, 232 202, 190 212 C178 204, 174 188, 180 176 Z" fill="#7aa668"/>
@@ -156,7 +55,6 @@
         <path d="M196 310 C236 304, 244 336, 206 344 C194 336, 190 322, 196 310 Z" fill="#6b965b"/>
         <path d="M192 385 C154 374, 144 402, 186 418 C198 410, 200 396, 192 385 Z" fill="#7aa668"/>
         <path d="M196 446 C224 444, 228 470, 200 482 C190 472, 188 456, 196 446 Z" fill="#537a47"/>
-        <!-- Secondary vine leaves -->
         <path d="M128 68 C94 56, 84 84, 120 96 C132 90, 134 78, 128 68 Z" fill="#7aa668"/>
         <path d="M114 140 C144 132, 154 158, 120 168 C110 162, 106 150, 114 140 Z" fill="#4f7348"/>
         <path d="M112 225 C78 216, 70 242, 108 254 C118 246, 120 234, 112 225 Z" fill="#6b965b"/>
@@ -202,6 +100,7 @@
         <button type="button" class="nav-link" data-folder="extra">Extra</button>
         <button type="button" class="nav-link" data-folder="resume">Resume</button>
         <button type="button" id="open-arcade-btn" class="nav-link">Mini Game</button>
+        <button type="button" id="open-pet-menu-btn" class="nav-link">Pet</button>
         <a id="linkedin-link" class="pill-link" href="https://linkedin.com" target="_blank" rel="noopener">Contact</a>
       </nav>
     </header>
@@ -282,6 +181,48 @@
               <button type="button" class="close-btn" data-dir="right">▶</button>
             </div>
           </div>
+        </div>
+      </div>
+    </div>
+
+    <div id="pet-picker-modal" class="arcade-modal" aria-hidden="true">
+      <div class="modal-backdrop" id="pet-picker-backdrop"></div>
+      <div class="arcade-sheet pet-sheet" role="dialog" aria-modal="true" aria-label="Choose 8-bit pet">
+        <div class="modal-bar">
+          <span>PETS // 8-BIT PARKOUR</span>
+          <button type="button" class="close-btn" id="close-pet-picker-btn">✕ Close</button>
+        </div>
+        <div class="arcade-body">
+          <p class="pet-picker-sub">
+            Pick a buddy to run parkour, bounce off letters, and tug text around the page. Click empty space to toss a treat; double-click a letter to shield it.
+          </p>
+          <div class="pet-choice-grid">
+            <button type="button" class="pet-choice-btn" data-pet="cat">
+              <canvas class="pet-preview" data-preview="cat" width="48" height="48"></canvas>
+              <strong>Cat</strong>
+              <span>Rooftop hops &amp; batting</span>
+            </button>
+            <button type="button" class="pet-choice-btn" data-pet="dog">
+              <canvas class="pet-preview" data-preview="dog" width="48" height="48"></canvas>
+              <strong>Dog</strong>
+              <span>Zoomies &amp; heavy tugs</span>
+            </button>
+            <button type="button" class="pet-choice-btn" data-pet="hamster">
+              <canvas class="pet-preview" data-preview="hamster" width="48" height="48"></canvas>
+              <strong>Hamster</strong>
+              <span>Pocket dashes &amp; bounces</span>
+            </button>
+            <button type="button" class="pet-choice-btn" data-pet="rabbit">
+              <canvas class="pet-preview" data-preview="rabbit" width="48" height="48"></canvas>
+              <strong>Rabbit</strong>
+              <span>Double-jumps &amp; drags</span>
+            </button>
+          </div>
+          <div class="editor-bar" style="margin-top:0.5rem;margin-bottom:0;">
+            <button type="button" class="close-btn" id="pet-chaos-btn">Tug Random Letter</button>
+            <button type="button" class="close-btn" id="pet-disable-btn">Hide Pet</button>
+          </div>
+          <div id="pet-achievements" class="pet-achievements" aria-label="Pet achievements"></div>
         </div>
       </div>
     </div>
