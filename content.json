@@ -12,7 +12,7 @@
   "projects": [
     {
       "title": "Project One",
-      "description": "Short summary of what you built and why it matters.",
+      "description": "Description:",
       "linkLabel": "View project",
       "url": "https://example.com"
     },
