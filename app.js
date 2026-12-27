@@ -25,7 +25,7 @@ class Bubble {
     this.reset(anywhere);
   }
   reset(anywhere) {
-    this.baseR = 32 + Math.random() * 74;
+    this.baseR = 36 + Math.random() * 78;
     this.x = Math.random() * W;
     this.y = anywhere ? Math.random() * H : H + this.baseR * 1.3;
     this.vx = (Math.random() - 0.5) * 0.35;
@@ -140,15 +140,23 @@ document.querySelectorAll(".folder-btn").forEach((btn) => {
   btn.addEventListener("mouseleave", () => { btn.style.transform = ""; });
 });
 
-/* Data + No-Code Editor + Live Auto-Publish */
+/* Data + Seamless Background Auto-Save */
 const STORAGE_KEY = "creed_portfolio_content_v1";
 const EDITABLE_FOLDERS = ["about", "projects", "extra", "resume"];
 const WORKER_SAVE_URL = "https://save-the-worker.abreujhonas0.workers.dev/";
+const AUTOSAVE_DELAY_MS = 1200;
 
 let defaultData = null;
 let siteData = null;
 let isEditing = false;
 let currentFolder = "about";
+
+let saveTimer = null;
+let isSaving = false;
+let pendingSave = false;
+let lastSavedSnapshot = "";
+let statusMessage = "All changes auto-save in the background.";
+let statusTone = ""; // "", "saving", "error"
 
 const modal = document.getElementById("folder-modal");
 const view = document.getElementById("folder-view");
@@ -189,41 +197,66 @@ function applyHeader() {
   if (liEl && siteData.linkedin) liEl.href = siteData.linkedin;
 }
 
-function downloadJson() {
-  const blob = new Blob([JSON.stringify(siteData, null, 2)], { type: "application/json" });
-  const url = URL.createObjectURL(blob);
-  const a = document.createElement("a");
-  a.href = url;
-  a.download = "content.json";
-  a.click();
-  URL.revokeObjectURL(url);
+function paintStatus() {
+  const el = document.getElementById("gh-status");
+  if (!el) return;
+  el.textContent = statusMessage;
+  el.classList.remove("is-saving", "is-error");
+  if (statusTone === "saving") el.classList.add("is-saving");
+  if (statusTone === "error") el.classList.add("is-error");
 }
 
-function importJsonFile(file) {
-  const reader = new FileReader();
-  reader.onload = () => {
-    try {
-      const parsed = JSON.parse(String(reader.result));
-      siteData = { ...clone(defaultData), ...parsed };
-      saveLocal();
-      applyHeader();
-      renderFolder();
-      publishToGitHub(document.getElementById("gh-status"));
-    } catch {
-      alert("That file isn't valid JSON.");
-    }
-  };
-  reader.readAsText(file);
+function setStatus(message, tone = "") {
+  statusMessage = message;
+  statusTone = tone;
+  paintStatus();
 }
 
-async function publishToGitHub(statusEl) {
-  if (statusEl) statusEl.textContent = "Saving live...";
+function scheduleAutoSave({ immediate = false } = {}) {
+  if (!siteData) return;
+  saveLocal();
+  applyHeader();
+
+  const snapshot = JSON.stringify(siteData);
+  if (snapshot === lastSavedSnapshot && !isSaving) {
+    return;
+  }
+
+  clearTimeout(saveTimer);
+  setStatus("Unsaved changes — saving in background...", "saving");
+
+  if (immediate) {
+    flushAutoSave();
+    return;
+  }
+
+  saveTimer = setTimeout(() => {
+    flushAutoSave();
+  }, AUTOSAVE_DELAY_MS);
+}
+
+async function flushAutoSave() {
+  clearTimeout(saveTimer);
+  if (!siteData) return;
+
+  const snapshot = JSON.stringify(siteData);
+  if (snapshot === lastSavedSnapshot && !isSaving) return;
+
+  if (isSaving) {
+    pendingSave = true;
+    return;
+  }
+
+  isSaving = true;
+  pendingSave = false;
+  setStatus("Saving live to GitHub...", "saving");
+
   try {
     const res = await fetch(WORKER_SAVE_URL, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({
-        message: `Update ${currentFolder} via portfolio editor`,
+        message: `Auto-save ${currentFolder} via portfolio`,
         content: siteData,
       }),
     });
@@ -234,11 +267,18 @@ async function publishToGitHub(statusEl) {
     }
 
     defaultData = clone(siteData);
+    lastSavedSnapshot = JSON.stringify(siteData);
     saveLocal();
-    if (statusEl) statusEl.textContent = "Saved live! GitHub Pages will update shortly.";
+    setStatus("Saved live automatically.", "");
   } catch (err) {
     console.error(err);
-    if (statusEl) statusEl.textContent = `Error: ${err.message}`;
+    setStatus(`Saved locally; retry needed: ${err.message}`, "error");
+  } finally {
+    isSaving = false;
+    if (pendingSave || JSON.stringify(siteData) !== lastSavedSnapshot) {
+      pendingSave = false;
+      flushAutoSave();
+    }
   }
 }
 
@@ -246,6 +286,7 @@ async function init() {
   const res = await fetch(`./content.json?t=${Date.now()}`);
   defaultData = await res.json();
   siteData = loadLocal() || clone(defaultData);
+  lastSavedSnapshot = JSON.stringify(defaultData);
   applyHeader();
 
   document.querySelectorAll("[data-folder], [data-open]").forEach((el) => {
@@ -261,6 +302,12 @@ async function init() {
   document.addEventListener("keydown", (e) => {
     if (e.key === "Escape") closeFolder();
   });
+
+  window.addEventListener("beforeunload", () => {
+    if (JSON.stringify(siteData) !== lastSavedSnapshot) {
+      flushAutoSave();
+    }
+  });
 }
 
 function openFolder(folder) {
@@ -275,6 +322,9 @@ function openFolder(folder) {
 }
 
 function closeFolder() {
+  if (isEditing && JSON.stringify(siteData) !== lastSavedSnapshot) {
+    flushAutoSave();
+  }
   modal.classList.remove("is-open");
   modal.setAttribute("aria-hidden", "true");
   document.body.classList.remove("modal-open");
@@ -282,38 +332,23 @@ function closeFolder() {
 
 function toolbarHtml() {
   return `
-    <div style="display:flex;flex-wrap:wrap;gap:0.5rem;margin-bottom:0.85rem;align-items:center;">
-      <button type="button" class="close-btn" id="toggle-edit-btn">${isEditing ? "Done & Save Live" : "Edit folder"}</button>
-      <button type="button" class="close-btn" id="export-json-btn">Export JSON</button>
-      <label class="close-btn" style="cursor:pointer;">
-        Import JSON
-        <input type="file" id="import-json-input" accept="application/json,.json" hidden />
-      </label>
-      <button type="button" class="close-btn" id="reset-folder-btn">Reset default</button>
+    <div class="editor-bar">
+      <button type="button" class="close-btn ${isEditing ? "is-active" : ""}" id="toggle-edit-btn">
+        ${isEditing ? "Editing (Auto-Save On)" : "Edit folder"}
+      </button>
     </div>
-    <p id="gh-status" style="margin:0 0 0.85rem;font-size:0.85rem;color:#5b7757;font-weight:600;"></p>
+    <p id="gh-status" class="save-pill ${statusTone ? `is-${statusTone}` : ""}">${escapeHtml(statusMessage)}</p>
   `;
 }
 
 function wireToolbar() {
   document.getElementById("toggle-edit-btn")?.addEventListener("click", () => {
-    const wasEditing = isEditing;
+    const leavingEdit = isEditing;
     isEditing = !isEditing;
     renderFolder();
-    if (wasEditing) {
-      publishToGitHub(document.getElementById("gh-status"));
+    if (leavingEdit) {
+      flushAutoSave();
     }
-  });
-  document.getElementById("export-json-btn")?.addEventListener("click", downloadJson);
-  document.getElementById("import-json-input")?.addEventListener("change", (e) => {
-    const file = e.target.files?.[0];
-    if (file) importJsonFile(file);
-  });
-  document.getElementById("reset-folder-btn")?.addEventListener("click", () => {
-    siteData[currentFolder] = clone(defaultData[currentFolder]);
-    saveLocal();
-    renderFolder();
-    publishToGitHub(document.getElementById("gh-status"));
   });
 }
 
@@ -362,12 +397,12 @@ function renderFolder() {
 }
 
 function renderEditor(f) {
-  const fieldStyle = "width:100%;padding:0.55rem 0.7rem;border-radius:10px;border:1px solid rgba(35,27,21,0.2);font:inherit;margin-bottom:0.65rem;";
+  const fieldStyle = "width:100%;padding:0.75rem 0.9rem;border-radius:12px;border:1px solid rgba(35,27,21,0.22);font:inherit;font-size:1rem;margin-bottom:0.75rem;";
 
   if (f === "about") {
     const paras = siteData.about.paragraphs
       .map(
-        (p, i) => `<div style="margin-bottom:0.5rem;">
+        (p, i) => `<div style="margin-bottom:0.65rem;">
           <textarea data-about-p="${i}" rows="3" style="${fieldStyle}">${escapeHtml(p)}</textarea>
           <button type="button" class="close-btn" data-del-about="${i}">Remove paragraph</button>
         </div>`
@@ -387,7 +422,7 @@ function renderEditor(f) {
     const list = siteData[f];
     const items = list
       .map(
-        (item, i) => `<div class="card" style="margin-bottom:0.85rem;">
+        (item, i) => `<div class="card" style="margin-bottom:0.95rem;">
           <input data-title="${i}" placeholder="Title" value="${escapeAttr(item.title)}" style="${fieldStyle}" />
           <textarea data-desc="${i}" rows="2" placeholder="Description" style="${fieldStyle}">${escapeHtml(item.description)}</textarea>
           ${
@@ -416,25 +451,25 @@ function wireEditor(f) {
   if (f === "about") {
     document.getElementById("about-heading")?.addEventListener("input", (e) => {
       siteData.about.heading = e.target.value;
-      saveLocal();
+      scheduleAutoSave();
     });
     view.querySelectorAll("[data-about-p]").forEach((el) => {
       el.addEventListener("input", () => {
         siteData.about.paragraphs[Number(el.dataset.aboutP)] = el.value;
-        saveLocal();
+        scheduleAutoSave();
       });
     });
     view.querySelectorAll("[data-del-about]").forEach((btn) => {
       btn.addEventListener("click", () => {
         siteData.about.paragraphs.splice(Number(btn.dataset.delAbout), 1);
-        saveLocal();
         renderFolder();
+        scheduleAutoSave({ immediate: true });
       });
     });
     document.getElementById("add-about-p")?.addEventListener("click", () => {
       siteData.about.paragraphs.push("");
-      saveLocal();
       renderFolder();
+      scheduleAutoSave({ immediate: true });
     });
   }
 
@@ -442,32 +477,32 @@ function wireEditor(f) {
     view.querySelectorAll("[data-title]").forEach((el) => {
       el.addEventListener("input", () => {
         siteData[f][Number(el.dataset.title)].title = el.value;
-        saveLocal();
+        scheduleAutoSave();
       });
     });
     view.querySelectorAll("[data-desc]").forEach((el) => {
       el.addEventListener("input", () => {
         siteData[f][Number(el.dataset.desc)].description = el.value;
-        saveLocal();
+        scheduleAutoSave();
       });
     });
     view.querySelectorAll("[data-label]").forEach((el) => {
       el.addEventListener("input", () => {
         siteData.projects[Number(el.dataset.label)].linkLabel = el.value;
-        saveLocal();
+        scheduleAutoSave();
       });
     });
     view.querySelectorAll("[data-url]").forEach((el) => {
       el.addEventListener("input", () => {
         siteData.projects[Number(el.dataset.url)].url = el.value;
-        saveLocal();
+        scheduleAutoSave();
       });
     });
     view.querySelectorAll("[data-del-item]").forEach((btn) => {
       btn.addEventListener("click", () => {
         siteData[f].splice(Number(btn.dataset.delItem), 1);
-        saveLocal();
         renderFolder();
+        scheduleAutoSave({ immediate: true });
       });
     });
     document.getElementById("add-item")?.addEventListener("click", () => {
@@ -476,15 +511,15 @@ function wireEditor(f) {
       } else {
         siteData.extra.push({ title: "New Note", description: "" });
       }
-      saveLocal();
       renderFolder();
+      scheduleAutoSave({ immediate: true });
     });
   }
 
   if (f === "resume") {
     document.getElementById("resume-note")?.addEventListener("input", (e) => {
       siteData.resume.note = e.target.value;
-      saveLocal();
+      scheduleAutoSave();
     });
     document.getElementById("resume-file-input")?.addEventListener("change", (e) => {
       const file = e.target.files?.[0];
@@ -495,14 +530,15 @@ function wireEditor(f) {
       const reader = new FileReader();
       reader.onload = () => {
         siteData.resume.dataUrl = String(reader.result);
-        saveLocal();
         renderFolder();
+        scheduleAutoSave({ immediate: true });
       };
       reader.readAsDataURL(file);
     });
   }
 }
 
+/* Interactive Welcome Screen */
 const welcomeOverlay = document.getElementById("welcome-overlay");
 const welcomeCard = document.getElementById("welcome-card");
 const enterBtn = document.getElementById("enter-portfolio-btn");
@@ -536,6 +572,5 @@ if (welcomeOverlay) {
     welcomeCard.style.transform = `perspective(900px) rotateX(${y}deg) rotateY(${x}deg)`;
   });
 }
-
 
 init().catch(console.error);
