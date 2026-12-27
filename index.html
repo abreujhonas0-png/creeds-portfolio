@@ -201,6 +201,7 @@
         <button type="button" class="nav-link" data-folder="projects">Projects</button>
         <button type="button" class="nav-link" data-folder="extra">Extra</button>
         <button type="button" class="nav-link" data-folder="resume">Resume</button>
+        <button type="button" id="open-arcade-btn" class="nav-link">Mini Game</button>
         <a id="linkedin-link" class="pill-link" href="https://linkedin.com" target="_blank" rel="noopener">Contact</a>
       </nav>
     </header>
@@ -248,6 +249,40 @@
           <button type="button" class="close-btn" data-close>✕ Close</button>
         </div>
         <div id="folder-view" class="modal-body"></div>
+      </div>
+    </div>
+
+    <div id="arcade-modal" class="arcade-modal" aria-hidden="true">
+      <div class="modal-backdrop" id="arcade-backdrop"></div>
+      <div class="arcade-sheet" role="dialog" aria-modal="true" aria-label="Leaf Chomp Mini Game">
+        <div class="modal-bar">
+          <span>ARCADE // LEAF CHOMP</span>
+          <button type="button" class="close-btn" id="close-arcade-btn">✕ Close</button>
+        </div>
+        <div class="arcade-body">
+          <div class="arcade-hud">
+            <span class="save-pill" id="arcade-score" style="margin:0;">Score: 0</span>
+            <span class="save-pill" id="arcade-best" style="margin:0;">Best: 0</span>
+            <span class="save-pill" id="arcade-lives" style="margin:0;">Lives: 3</span>
+            <button type="button" class="close-btn" id="arcade-restart-btn">Restart</button>
+          </div>
+          <div class="arcade-canvas-wrap">
+            <canvas id="pacman-canvas" width="440" height="480"></canvas>
+            <div id="arcade-overlay" class="arcade-overlay">
+              <h3 id="arcade-overlay-title">Leaf Chomp</h3>
+              <p id="arcade-overlay-sub">Eat all pellets. Grab glowing berries to chomp ghosts.</p>
+              <button type="button" class="pill-link" id="arcade-start-btn">Start Game</button>
+            </div>
+          </div>
+          <div class="arcade-controls" aria-label="Touch and directional controls">
+            <button type="button" class="close-btn" data-dir="up">▲</button>
+            <div class="arcade-dpad-row">
+              <button type="button" class="close-btn" data-dir="left">◀</button>
+              <button type="button" class="close-btn" data-dir="down">▼</button>
+              <button type="button" class="close-btn" data-dir="right">▶</button>
+            </div>
+          </div>
+        </div>
       </div>
     </div>
 

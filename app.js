@@ -751,8 +751,352 @@ function initGoogleSignIn() {
   }
 }
 
+function bindArcadeGame() {
+  const modal = document.getElementById("arcade-modal");
+  const openBtn = document.getElementById("open-arcade-btn");
+  const closeBtn = document.getElementById("close-arcade-btn");
+  const backdrop = document.getElementById("arcade-backdrop");
+  const restartBtn = document.getElementById("arcade-restart-btn");
+  const startBtn = document.getElementById("arcade-start-btn");
+  const overlay = document.getElementById("arcade-overlay");
+  const overlayTitle = document.getElementById("arcade-overlay-title");
+  const overlaySub = document.getElementById("arcade-overlay-sub");
+  const canvas = document.getElementById("pacman-canvas");
+  const scoreEl = document.getElementById("arcade-score");
+  const bestEl = document.getElementById("arcade-best");
+  const livesEl = document.getElementById("arcade-lives");
+
+  if (!modal || !openBtn || !canvas) return;
+  const ctx = canvas.getContext("2d");
+  if (!ctx) return;
+
+  const TILE = 20;
+  const BEST_KEY = "creed_arcade_best_v1";
+
+  // 1 = wall, 0 = pellet, 2 = power pellet, 3 = empty
+  const BASE_MAP = [
+    [1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1],
+    [1,0,0,0,0,0,0,0,0,0,1,1,0,0,0,0,0,0,0,0,0,1],
+    [1,2,1,1,0,1,1,1,1,0,1,1,0,1,1,1,1,0,1,1,2,1],
+    [1,0,1,1,0,1,1,1,1,0,1,1,0,1,1,1,1,0,1,1,0,1],
+    [1,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1],
+    [1,0,1,1,0,1,0,1,1,1,1,1,1,1,1,0,1,0,1,1,0,1],
+    [1,0,0,0,0,1,0,0,0,0,1,1,0,0,0,0,1,0,0,0,0,1],
+    [1,1,1,1,0,1,1,1,1,3,1,1,3,1,1,1,1,0,1,1,1,1],
+    [3,3,3,1,0,1,3,3,3,3,3,3,3,3,3,3,1,0,1,3,3,3],
+    [1,1,1,1,0,1,3,1,1,3,3,3,3,1,1,3,1,0,1,1,1,1],
+    [0,0,0,0,0,0,3,1,3,3,3,3,3,3,1,3,0,0,0,0,0,0],
+    [1,1,1,1,0,1,3,1,1,1,1,1,1,1,1,3,1,0,1,1,1,1],
+    [3,3,3,1,0,1,3,3,3,3,3,3,3,3,3,3,1,0,1,3,3,3],
+    [1,1,1,1,0,1,3,1,1,1,1,1,1,1,1,3,1,0,1,1,1,1],
+    [1,0,0,0,0,0,0,0,0,0,1,1,0,0,0,0,0,0,0,0,0,1],
+    [1,2,1,1,0,1,1,1,1,0,1,1,0,1,1,1,1,0,1,1,2,1],
+    [1,0,0,1,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1,0,0,1],
+    [1,1,0,1,0,1,0,1,1,1,1,1,1,1,1,0,1,0,1,0,1,1],
+    [1,0,0,0,0,1,0,0,0,0,1,1,0,0,0,0,1,0,0,0,0,1],
+    [1,0,1,1,1,1,1,1,1,0,1,1,0,1,1,1,1,1,1,1,0,1],
+    [1,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1],
+    [1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1],
+    [3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3],
+    [3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3,3]
+  ];
+
+  const DIRS = {
+    left: { x: -1, y: 0 },
+    right: { x: 1, y: 0 },
+    up: { x: 0, y: -1 },
+    down: { x: 0, y: 1 }
+  };
+
+  let grid = [];
+  let score = 0;
+  let best = Number(localStorage.getItem(BEST_KEY) || 0);
+  let lives = 3;
+  let running = false;
+  let frightenedTimer = 0;
+  let rafId = null;
+  let lastTick = 0;
+  let mouthPhase = 0;
+
+  let player = { x: 10, y: 16, dir: DIRS.left, nextDir: DIRS.left };
+  let ghosts = [];
+
+  function cloneMap() {
+    return BASE_MAP.map((row) => row.slice());
+  }
+
+  function countPellets() {
+    let total = 0;
+    for (const row of grid) {
+      for (const cell of row) {
+        if (cell === 0 || cell === 2) total += 1;
+      }
+    }
+    return total;
+  }
+
+  function updateHud() {
+    if (scoreEl) scoreEl.textContent = `Score: ${score}`;
+    if (bestEl) bestEl.textContent = `Best: ${best}`;
+    if (livesEl) livesEl.textContent = `Lives: ${lives}`;
+  }
+
+  function resetPositions() {
+    player = { x: 10, y: 16, dir: DIRS.left, nextDir: DIRS.left };
+    ghosts = [
+      { x: 10, y: 9, dir: DIRS.left, color: "#e06d75", moveEvery: 2, tick: 0 },
+      { x: 11, y: 9, dir: DIRS.right, color: "#7aa6c8", moveEvery: 2, tick: 1 }
+    ];
+    frightenedTimer = 0;
+  }
+
+  function resetGame() {
+    grid = cloneMap();
+    score = 0;
+    lives = 3;
+    resetPositions();
+    updateHud();
+  }
+
+  function isWalkable(x, y) {
+    if (y < 0 || y >= grid.length) return false;
+    const wrappedX = (x + grid[0].length) % grid[0].length;
+    return grid[y][wrappedX] !== 1;
+  }
+
+  function stepEntity(ent, dir) {
+    const nx = (ent.x + dir.x + grid[0].length) % grid[0].length;
+    const ny = ent.y + dir.y;
+    if (!isWalkable(nx, ny)) return false;
+    ent.x = nx;
+    ent.y = ny;
+    ent.dir = dir;
+    return true;
+  }
+
+  function showOverlay(title, sub, btnText = "Play Again") {
+    running = false;
+    if (overlayTitle) overlayTitle.textContent = title;
+    if (overlaySub) overlaySub.textContent = sub;
+    if (startBtn) startBtn.textContent = btnText;
+    overlay?.classList.remove("is-hidden");
+  }
+
+  function stepSimulation() {
+    if (frightenedTimer > 0) frightenedTimer -= 1;
+
+    // Player movement with queued turn
+    if (!stepEntity(player, player.nextDir)) {
+      stepEntity(player, player.dir);
+    }
+
+    const tile = grid[player.y][player.x];
+    if (tile === 0) {
+      grid[player.y][player.x] = 3;
+      score += 10;
+    } else if (tile === 2) {
+      grid[player.y][player.x] = 3;
+      score += 50;
+      frightenedTimer = 45;
+    }
+
+    if (score > best) {
+      best = score;
+      localStorage.setItem(BEST_KEY, String(best));
+    }
+
+    // Ghost movement
+    const dirList = Object.values(DIRS);
+    for (const g of ghosts) {
+      g.tick += 1;
+      if (g.tick % g.moveEvery !== 0) continue;
+
+      const options = dirList.filter((d) => {
+        const isReverse = d.x === -g.dir.x && d.y === -g.dir.y;
+        return !isReverse && isWalkable(g.x + d.x, g.y + d.y);
+      });
+      const pool = options.length ? options : dirList.filter((d) => isWalkable(g.x + d.x, g.y + d.y));
+      if (!pool.length) continue;
+
+      pool.sort((a, b) => {
+        const da = Math.hypot(g.x + a.x - player.x, g.y + a.y - player.y);
+        const db = Math.hypot(g.x + b.x - player.x, g.y + b.y - player.y);
+        return frightenedTimer > 0 ? db - da : da - db;
+      });
+
+      const chosen = Math.random() < 0.25 ? pool[Math.floor(Math.random() * pool.length)] : pool[0];
+      stepEntity(g, chosen);
+    }
+
+    // Collisions
+    for (const g of ghosts) {
+      if (g.x === player.x && g.y === player.y) {
+        if (frightenedTimer > 0) {
+          score += 200;
+          if (score > best) {
+            best = score;
+            localStorage.setItem(BEST_KEY, String(best));
+          }
+          g.x = 10;
+          g.y = 9;
+        } else {
+          lives -= 1;
+          updateHud();
+          if (lives <= 0) {
+            showOverlay("Game Over", `Final score: ${score}`, "Play Again");
+            return;
+          }
+          resetPositions();
+          break;
+        }
+      }
+    }
+
+    updateHud();
+    if (countPellets() === 0) {
+      showOverlay("You Cleared It!", `Score: ${score} — nice run.`, "Play Again");
+    }
+  }
+
+  function drawGame() {
+    ctx.clearRect(0, 0, canvas.width, canvas.height);
+    ctx.fillStyle = "#172119";
+    ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+    for (let y = 0; y < grid.length; y += 1) {
+      for (let x = 0; x < grid[y].length; x += 1) {
+        const cell = grid[y][x];
+        const px = x * TILE;
+        const py = y * TILE;
+
+        if (cell === 1) {
+          ctx.fillStyle = "#4f7348";
+          ctx.fillRect(px + 2, py + 2, TILE - 4, TILE - 4);
+        } else if (cell === 0) {
+          ctx.fillStyle = "#f7ecc6";
+          ctx.beginPath();
+          ctx.arc(px + TILE / 2, py + TILE / 2, 2.7, 0, Math.PI * 2);
+          ctx.fill();
+        } else if (cell === 2) {
+          ctx.fillStyle = "#f6c8de";
+          ctx.beginPath();
+          ctx.arc(px + TILE / 2, py + TILE / 2, 6, 0, Math.PI * 2);
+          ctx.fill();
+        }
+      }
+    }
+
+    // Player (sage-gold chomper)
+    mouthPhase += 0.25;
+    const mouth = 0.18 + Math.abs(Math.sin(mouthPhase)) * 0.22;
+    let angle = 0;
+    if (player.dir.x === -1) angle = Math.PI;
+    else if (player.dir.y === -1) angle = -Math.PI / 2;
+    else if (player.dir.y === 1) angle = Math.PI / 2;
+
+    ctx.fillStyle = "#f6dc7a";
+    ctx.beginPath();
+    ctx.moveTo(player.x * TILE + TILE / 2, player.y * TILE + TILE / 2);
+    ctx.arc(
+      player.x * TILE + TILE / 2,
+      player.y * TILE + TILE / 2,
+      TILE * 0.44,
+      angle + mouth,
+      angle + Math.PI * 2 - mouth
+    );
+    ctx.closePath();
+    ctx.fill();
+
+    // Ghosts
+    for (const g of ghosts) {
+      ctx.fillStyle = frightenedTimer > 0 ? "#6ba4d8" : g.color;
+      ctx.beginPath();
+      ctx.arc(g.x * TILE + TILE / 2, g.y * TILE + TILE / 2, TILE * 0.42, 0, Math.PI * 2);
+      ctx.fill();
+    }
+  }
+
+  function loop(ts) {
+    if (!modal.classList.contains("is-open")) return;
+    if (running && ts - lastTick >= 150) {
+      lastTick = ts;
+      stepSimulation();
+    }
+    drawGame();
+    rafId = requestAnimationFrame(loop);
+  }
+
+  function openArcade() {
+    if (!grid.length) resetGame();
+    modal.classList.add("is-open");
+    modal.setAttribute("aria-hidden", "false");
+    document.body.classList.add("modal-open");
+    drawGame();
+    rafId = requestAnimationFrame(loop);
+  }
+
+  function closeArcade() {
+    running = false;
+    cancelAnimationFrame(rafId);
+    modal.classList.remove("is-open");
+    modal.setAttribute("aria-hidden", "true");
+    document.body.classList.remove("modal-open");
+  }
+
+  function setDir(dirName) {
+    if (DIRS[dirName]) player.nextDir = DIRS[dirName];
+  }
+
+  openBtn.addEventListener("click", openArcade);
+  closeBtn?.addEventListener("click", closeArcade);
+  backdrop?.addEventListener("click", closeArcade);
+
+  startBtn?.addEventListener("click", () => {
+    if (lives <= 0 || countPellets() === 0) resetGame();
+    overlay?.classList.add("is-hidden");
+    running = true;
+    lastTick = performance.now();
+  });
+
+  restartBtn?.addEventListener("click", () => {
+    resetGame();
+    overlay?.classList.add("is-hidden");
+    running = true;
+    lastTick = performance.now();
+  });
+
+  modal.querySelectorAll("[data-dir]").forEach((btn) => {
+    btn.addEventListener("click", () => setDir(btn.getAttribute("data-dir")));
+  });
+
+  document.addEventListener("keydown", (e) => {
+    if (!modal.classList.contains("is-open")) return;
+    const keyMap = {
+      ArrowLeft: "left",
+      a: "left",
+      A: "left",
+      ArrowRight: "right",
+      d: "right",
+      D: "right",
+      ArrowUp: "up",
+      w: "up",
+      W: "up",
+      ArrowDown: "down",
+      s: "down",
+      S: "down"
+    };
+    if (keyMap[e.key]) {
+      e.preventDefault();
+      setDir(keyMap[e.key]);
+    } else if (e.key === "Escape") {
+      closeArcade();
+    }
+  });
+}
+
 window.addEventListener("DOMContentLoaded", async () => {
   initBubbleCanvas();
+  bindArcadeGame();
   bindWelcomeOverlay();
   bindNavigation();
   await loadInitialContent();
